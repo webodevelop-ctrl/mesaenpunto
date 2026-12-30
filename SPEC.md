@@ -1,0 +1,295 @@
+# MesaEnPunto: especificación
+
+Sitio web de **Chez Lina**, un bistró francés en París, con reservas en línea y una página de gestión para el personal.
+
+Los puntos marcados con **[S]** son supuestos míos, no decisiones tuyas. Están reunidos en la sección 11 para que los revises.
+
+## 1. Alcance
+
+**Incluye**
+
+- Página de inicio con menú, días y horas de atención, dirección y teléfono.
+- Reserva en línea con confirmación inmediata y correo.
+- Cancelación por el cliente desde un enlace en el correo, sin cuenta.
+- Gestión para el personal: servicio del día en vivo, reservas por teléfono, cancelaciones, llegadas y cupos.
+
+**No incluye**
+
+- Varios restaurantes o sedes, plano del salón o asignación de mesas.
+- Cuentas de cliente, modificación de reservas (se cancela y se reserva de nuevo), pagos o depósitos.
+- Pedidos en línea, eventos, promociones o edición del menú desde la gestión.
+- Cierre de fechas puntuales, como feriados o vacaciones (ver sección 11).
+- Roles o permisos distintos entre el personal.
+- Recordatorios por correo o SMS.
+- Límite de solicitudes o de intentos, por ahora.
+
+**Idioma:** el sitio y los correos, solo en español. El código, los nombres de archivos, las tablas y las rutas de la API, en inglés.
+
+## 2. Datos del restaurante
+
+| Dato | Valor |
+|---|---|
+| Nombre del restaurante | Chez Lina |
+| Nombre del sitio | MesaEnPunto |
+| Dirección (ficticia) | 12 rue de l'Exemple, 75000 Paris |
+| Teléfono (ficticio) | 01 99 00 12 34 |
+| Días de atención | Martes a sábado; cerrado domingo y lunes |
+| Horarios de almuerzo | 12:00, 12:30, 13:00, 13:30 |
+| Horarios de cena | 19:30, 20:00, 20:30, 21:00 |
+| Zona horaria | `Europe/Paris` |
+
+## 3. Reglas de reserva
+
+Las mismas reglas valen para las reservas en línea y por teléfono, y se validan siempre en el servidor.
+
+1. **Personas:** de 1 a 8 en línea. Para más de 8, el sitio invita a llamar, y el personal registra el grupo por teléfono si el horario tiene lugares.
+2. **Fecha:** desde hoy hasta hoy + 60 días, ambos incluidos. "Hoy" es la fecha actual en París.
+3. **Cuenta el día, no la hora:** todos los horarios de hoy se pueden reservar, incluso los que ya pasaron.
+4. **Horario:** solo los horarios de la sección 2, en días de atención.
+5. **Cupo:** 10 lugares por horario al inicio, ajustables por día de la semana y hora.
+6. **Descuento:** una reserva ocupa lugares solo en su propio horario. Cuatro personas a las 19:30 dejan 6 lugares a las 19:30 y no afectan las 20:00.
+7. **Lugares libres:** cupo menos la suma de personas de las reservas no canceladas. Nunca se muestra un número negativo.
+8. **Sin excepciones:** si no hay lugares suficientes, la reserva se rechaza, también para el personal.
+9. **Sin sobreventa:** dos reservas simultáneas nunca pueden superar el cupo.
+
+### Estados
+
+| Estado | Significado | Ocupa lugares |
+|---|---|---|
+| `booked` | Reservada, estado inicial | Sí |
+| `arrived` | Llegó | Sí |
+| `no_show` | No llegó | Sí **[S]** |
+| `cancelled` | Cancelada por el cliente o el personal; definitiva | No |
+
+El personal puede pasar entre `booked`, `arrived` y `no_show` para corregir errores **[S]**. Solo se cancela una reserva `booked` **[S]**.
+
+## 4. Sitio público
+
+### 4.1 Inicio (`/`)
+
+- Presentación de Chez Lina con un botón **Reservar** visible sin desplazarse, menú, días y horas, dirección y teléfono (enlace `tel:`).
+- Debe ser muy bonita y funcionar igual de bien en el teléfono, desde 360 px de ancho.
+- **Las fotos y la dirección visual se deciden en el paso de diseño**, antes de construir esta página.
+
+### 4.2 Reservar (`/book`)
+
+1. El cliente elige personas y fecha. Los días cerrados y fuera de rango no se pueden elegir.
+2. Ve los horarios de almuerzo y cena. Los que no tienen lugares suficientes para su grupo aparecen deshabilitados.
+3. Deja nombre, correo y teléfono; los tres son obligatorios.
+4. Al confirmar, ve el resumen de la reserva y el aviso de que recibirá un correo.
+
+Si el horario se llena mientras completa el formulario, ve un mensaje claro y los horarios actualizados, sin perder sus datos.
+
+### 4.3 Ver y cancelar la reserva (`/reservation/[token]`)
+
+- Muestra la reserva y un botón **Cancelar reserva**. Abrir el enlace no cancela nada: algunos programas de correo abren los enlaces automáticamente.
+- Se puede cancelar hasta el día de la reserva, incluido **[S]**.
+- Si ya está cancelada, ya pasó o el enlace no es válido, se explica y se muestra el teléfono.
+
+## 5. Gestión del personal
+
+| Página | Contenido |
+|---|---|
+| `/login` | Inicio de sesión |
+| `/dashboard` | Servicio del día, reserva por teléfono y agregar a una persona |
+| `/dashboard/slots` | Cupos |
+
+`/dashboard` y `/dashboard/slots` requieren iniciar sesión; sin sesión, llevan a `/login`. Debe funcionar en computadora, tableta y teléfono.
+
+### 5.1 Acceso (`/login`)
+
+- Una cuenta por persona, con correo y contraseña de al menos 12 caracteres **[S]**. Todas tienen los mismos permisos.
+- Desde `/dashboard`, quien ya tiene cuenta agrega a otra persona con su nombre, correo y una contraseña inicial **[S]**.
+- La primera cuenta real se crea con un script de línea de comandos, que también restablece contraseñas y elimina cuentas **[S]**. En local, `npm run seed` crea una cuenta de demo.
+
+### 5.2 Servicio del día (`/dashboard`)
+
+- Lista por horario con nombre, personas, teléfono, origen (en línea o teléfono) y estado; total de personas y cupo de cada horario.
+- Abre en hoy y permite cambiar de fecha.
+- **Se actualiza sin recargar la página:** todo cambio aparece en 5 segundos o menos. Si se pierde la conexión, se avisa que los datos pueden estar desactualizados.
+- Acciones: **Llegó**, **No llegó** y **Cancelar** (con confirmación).
+- Si se cancela y hay correo, el cliente recibe un aviso.
+
+### 5.3 Reserva por teléfono (`/dashboard`)
+
+- Se abre desde el servicio del día, con el mismo formulario y las mismas reglas de la sección 3.
+- Nombre y teléfono obligatorios; correo opcional **[S]**. Si hay correo, se envía la misma confirmación.
+
+### 5.4 Cupos (`/dashboard/slots`)
+
+- Tabla de martes a sábado por horario, con el cupo editable (entero de 0 en adelante). Un cupo de 0 cierra ese horario todas las semanas.
+- El cambio vale de inmediato para todas las fechas futuras.
+- Si el nuevo cupo queda por debajo de lo ya reservado, las reservas se conservan y el horario deja de aceptar más.
+
+## 6. Correos
+
+| Correo | Cuándo | Contenido |
+|---|---|---|
+| Confirmación | Al crear una reserva con correo | Fecha, hora, personas, dirección, teléfono y enlace para cancelar |
+| Cancelación | Cuando cancela el personal | Datos de la reserva cancelada y teléfono |
+
+- Versión HTML y de texto simple.
+- El correo se envía después de guardar la reserva. Si el envío falla, **la reserva sigue siendo válida**, se registra el error y la gestión muestra "Correo no enviado" **[S]**.
+
+## 7. Tecnología
+
+- **Aplicación:** Next.js (App Router), TypeScript, Tailwind, shadcn/ui.
+- **API:** REST, con route handlers de Next.js.
+- **Datos:** PostgreSQL con `pg` y migraciones en archivos SQL, sin ORM.
+- **Correo:** SMTP con nodemailer; Mailpit en local.
+- **Pruebas:** Vitest y Playwright.
+- **Entorno:** Docker Compose para la aplicación, PostgreSQL y Mailpit.
+- **CI:** GitHub Actions con lint, tipos, pruebas y build en cada push.
+- **AWS:** etapa posterior, con su propia definición de servicios y costos.
+
+### Modelo de datos
+
+Tres tablas:
+
+| Tabla | Columnas principales |
+|---|---|
+| `users` | `id`, `name`, `email` (único), `password_hash`, `created_at` |
+| `slots` | `id`, `weekday`, `time`, `seats`; (`weekday`, `time`) único |
+| `reservations` | `id`, `reference` (6 caracteres, única), `date`, `time`, `party_size`, `name`, `email` (opcional), `phone`, `source` (`online`, `phone`), `status`, `cancel_token_hash`, `email_status`, `created_at`, `updated_at` |
+
+Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
+
+### Datos de demo
+
+`npm run seed` carga datos ficticios para probar el sitio en local:
+
+- Una cuenta de personal, cuyo correo y contraseña se muestran al terminar.
+- Reservas en los próximos días de atención, en línea y por teléfono, con distintos estados y al menos un horario lleno. Respetan las reglas de la sección 3.
+- Usa direcciones `@example.com` y no envía correos.
+- Se puede ejecutar varias veces sin duplicar datos, y se niega a correr en producción **[S]**.
+
+### Decisiones técnicas
+
+- **Sobreventa:** dentro de una transacción se bloquea la fila de `slots` (`SELECT … FOR UPDATE`), se suman las personas y recién entonces se inserta.
+- **Fechas:** `date` y `time` son valores locales de París, sin conversión a UTC. `pg` debe devolver `DATE` como texto, para que ninguna fecha cambie de día.
+- **Actualización en vivo:** consulta periódica cada pocos segundos. Alcanza para un restaurante y evita mantener conexiones abiertas.
+- **Sesión:** cookie firmada con un secreto del servidor y con vencimiento, sin tabla de sesiones **[S]**. En cada solicitud se comprueba que la cuenta todavía exista.
+
+### API
+
+| Método y ruta | Acceso | Función |
+|---|---|---|
+| `POST /api/auth` | Público | Iniciar sesión |
+| `DELETE /api/auth` | Personal | Cerrar sesión |
+| `POST /api/users` | Personal | Agregar a una persona |
+| `GET /api/slots` | Personal | Ver cupos |
+| `PUT /api/slots` | Personal | Cambiar los cupos, todos o ninguno |
+| `GET /api/availability?date=` | Público | Lugares libres por horario |
+| `POST /api/reservations` | Público | Crear una reserva; `source: "phone"` requiere sesión |
+| `GET /api/reservations?date=` | Personal | Servicio del día |
+| `PATCH /api/reservations/:id` | Personal | Cambiar el estado, incluida la cancelación |
+| `GET /api/reservations/token/:token` | Enlace | Ver la reserva |
+| `POST /api/reservations/token/:token/cancel` | Enlace | Cancelarla |
+
+Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión, `404` no encontrado, `409` sin lugares o cambio de estado no permitido.
+
+## 8. Seguridad, privacidad y accesibilidad
+
+- Contraseñas con un hash lento y con sal; sesión en cookie firmada, `HttpOnly`, `Secure` (en producción) y `SameSite=Lax`.
+- Token de cancelación aleatorio, de al menos 128 bits; en la base se guarda solo su hash.
+- La API pública nunca expone datos de otros clientes. Los registros no incluyen datos personales ni tokens.
+- Aviso breve junto al formulario: los datos se usan solo para gestionar la reserva.
+- Uso completo con teclado, etiquetas en los campos y contraste WCAG AA.
+- Secretos en variables de entorno, nunca en el repositorio.
+
+## 9. Menú propuesto
+
+Menú de ejemplo, para que lo corrijas. Vive en un archivo del código y no se edita desde la gestión.
+
+**Entradas**
+
+| Plato | Descripción | Precio |
+|---|---|---|
+| Sopa de cebolla gratinada | Caldo de res, pan tostado y queso comté | 11 € |
+| Huevos con mayonesa | Huevos de campo, mayonesa de la casa y cebollín | 8 € |
+| Paté de campaña | Cerdo, pepinillos y pan de masa madre | 12 € |
+| Puerros a la vinagreta | Mostaza antigua y avellanas (vegetariano) | 10 € |
+
+**Platos principales**
+
+| Plato | Descripción | Precio |
+|---|---|---|
+| Boeuf bourguignon | Res al vino tinto, zanahorias, champiñones y tocino | 24 € |
+| Confit de pato | Papas salteadas con ajo y perejil | 25 € |
+| Steak frites | Entrecot, papas fritas y salsa a la pimienta | 27 € |
+| Pescado a la meunière | Pescado del día, mantequilla, limón y papas al vapor | 26 € |
+| Ratatouille | Verduras asadas, tomillo y polenta cremosa (vegetariano) | 19 € |
+
+**Postres**
+
+| Plato | Descripción | Precio |
+|---|---|---|
+| Crème brûlée | Vainilla y azúcar caramelizada | 9 € |
+| Tarta Tatin | Manzana caramelizada y crema fresca | 10 € |
+| Mousse de chocolate | Chocolate negro y flor de sal | 9 € |
+| Tabla de quesos | Tres quesos franceses y pan | 13 € |
+
+## 10. Criterios de aceptación
+
+**Reglas y API (Vitest, con PostgreSQL real donde intervenga la base)**
+
+- [ ] En línea se aceptan 1 y 8 personas; se rechazan 0 y 9.
+- [ ] Se aceptan hoy y hoy + 60 días; se rechazan ayer y hoy + 61.
+- [ ] A las 20:15 de París se acepta una reserva para hoy a las 19:30.
+- [ ] "Hoy" es correcto cerca de la medianoche de París y en los cambios de hora.
+- [ ] Se rechazan domingo, lunes y las horas que no existen.
+- [ ] Con 8 lugares ocupados de 10, se aceptan 2 personas y se rechazan 3, en línea y por teléfono.
+- [ ] Con 10 lugares libres, de varias reservas simultáneas de 4 personas se aceptan exactamente dos.
+- [ ] Una cancelación libera los lugares; "No llegó" no los libera.
+- [ ] Bajar el cupo por debajo de lo reservado conserva las reservas y bloquea las nuevas.
+- [ ] Si falla el SMTP, la reserva queda guardada y marcada.
+- [ ] Toda ruta de personal responde `401` sin sesión.
+
+**Recorridos completos (Playwright, en tamaño de teléfono y de computadora)**
+
+- [ ] Un cliente reserva, recibe el correo en Mailpit y cancela desde el enlace.
+- [ ] Abrir el enlace de cancelación sin presionar el botón no cancela la reserva.
+- [ ] Una reserva en línea aparece en el servicio del día, ya abierto, en 5 segundos o menos.
+- [ ] El personal inicia sesión, agrega una reserva por teléfono, marca "Llegó" y cancela otra.
+- [ ] El personal cambia un cupo y el sitio público lo refleja.
+- [ ] Una persona con cuenta agrega a otra, y esta puede entrar.
+
+**Entorno**
+
+- [ ] `docker compose up` levanta todo en una computadora limpia, con las migraciones aplicadas.
+- [ ] `npm run seed` carga los datos de demo, y ejecutarlo dos veces no los duplica.
+- [ ] GitHub Actions pasa completo.
+
+### Orden de construcción
+
+1. Base del proyecto, Docker, migraciones, datos de demo y CI.
+2. Reglas de reserva, API pública y correos.
+3. Página de reserva y cancelación.
+4. Acceso y gestión del personal.
+5. Paso de diseño y página de inicio.
+6. Recorridos completos y revisión final.
+7. Después: AWS.
+
+## 11. Puntos por revisar
+
+**Consecuencias de lo que decidiste**
+
+1. **Horas pasadas:** un cliente puede reservar hoy a las 19:30 cuando ya son las 20:15, y recibirá una confirmación.
+2. **Feriados y vacaciones:** no hay forma de cerrar una fecha puntual. Poner el cupo en 0 cierra ese día y hora todas las semanas hasta que se restaure.
+3. **Grupos de más de 8:** el sitio les pide llamar. El personal los registra por teléfono, siempre que el horario tenga lugares.
+
+**Supuestos [S] que puedes cambiar**
+
+4. "No llegó" no libera lugares, y el personal puede corregir "Llegó" y "No llegó".
+5. Solo se cancelan reservas en estado `booked`; el cliente puede hacerlo hasta el mismo día, incluido.
+6. El correo es opcional en las reservas por teléfono.
+7. Quien agrega una cuenta define la contraseña inicial, de 12 caracteres o más. Restablecer contraseñas y eliminar cuentas se hace por línea de comandos.
+8. La gestión señala los correos no enviados; no hay reintento automático.
+9. La sesión es una cookie firmada, porque no hay tabla de sesiones. `npm run seed` no corre en producción.
+10. Entendí "menú fijo" como un menú que no se edita desde la gestión, no como una fórmula de precio cerrado.
+
+**Pendiente antes de publicar con clientes reales**
+
+11. Cuánto tiempo se conservan los datos personales y el aviso de privacidad completo (RGPD).
+12. Límite de solicitudes: sin él, se pueden probar contraseñas o llenar los cupos con reservas falsas de forma automática.
+13. Dominio, dirección remitente de los correos y servicios de AWS.
