@@ -94,6 +94,9 @@ Reutiliza lo que existe antes de crear una variante.
 | `BookingForm` | Barra blanca con 8 px de margen interior. Pantalla grande: día, personas, horario y botón en una fila. Teléfono: día arriba, personas y horario debajo. El orden del HTML es el visual. Funciona sin JavaScript |
 | `BookingSummary` | Lo elegido, junto al botón, solo cuando la barra no está a la vista. Lleva al campo Día |
 | Campos públicos | `select` nativo sobre `mist`, sin borde, 64 px de alto; etiqueta siempre visible dentro del campo, arriba; flecha azul |
+| `BookingInput` | Campo de texto público, igual a los `select` de la barra |
+| Horarios de `/book` | Casillas `mist` de 80 px, cuatro por fila, con la hora en `font-display` y los lugares libres; la elegida, en `primary` con texto blanco |
+| Confirmación de `/book` | La foto de la portada arriba, a sangre (42svh en el teléfono, 54svh desde 768 px), y todos los datos debajo, sobre blanco. Sobre la foto solo va el encabezado |
 | `SiteHeader` | Transparente con texto blanco sobre la foto; blanco con texto `ink` después de 16 px de desplazamiento |
 | `MenuList` | Lista abierta, sin líneas ni puntos: plato y descripción a la izquierda, precio a la derecha |
 | `Reveal` | Una sola vez por elemento: `rise` para textos, `uncover` para fotos en bloque |
@@ -109,10 +112,10 @@ Reutiliza lo que existe antes de crear una variante.
 | `hover` | Botón a `primary-deep` en 200 ms; campo a `mist-strong`; enlace de navegación subrayado | Botón principal al 80 % de opacidad |
 | Foco con teclado | Anillo de 3 px: azul en campos y botones, con 2 px de separación blanca en los botones; del color del texto en los enlaces | Borde y anillo azules |
 | Presionado | Sin cambio propio | Baja 1 px |
-| Deshabilitado | Sin definir en `DESIGN.md` | 50 % de opacidad |
-| Error | Sin definir en `DESIGN.md` | Mensaje, borde y anillo en `destructive` |
+| Deshabilitado | Horario sin lugares: sin fondo, en `ink-soft`, hora tachada y "Lleno" o "Quedan 2". Botón: `mist` con texto `ink-soft` | 50 % de opacidad |
+| Error | Mensaje en `destructive`, peso 600, junto a lo que hay que corregir | Mensaje, borde y anillo en `destructive` |
 
-- **Estados sin definir:** cuando una página pública los necesite, por ejemplo los horarios llenos de `/book`, resuélvelos con los tokens existentes y anota la decisión aquí y en `DESIGN.md`. El color nunca es la única señal: acompáñalo con texto.
+- **Estados sin definir:** cuando una página pública los necesite, resuélvelos con los tokens existentes y anota la decisión aquí y en `DESIGN.md`. El color nunca es la única señal: acompáñalo con texto.
 - **Foco:** nunca quites `outline` sin poner el anillo.
 - **Movimiento:** salida `cubic-bezier(0.16, 1, 0.3, 1)`; de 700 a 900 ms en textos y 1100 ms en fotos.
 - Sin JavaScript o con movimiento reducido, todo el contenido está visible desde el principio.

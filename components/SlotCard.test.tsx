@@ -10,6 +10,7 @@ const ana: SlotReservation = {
   phone: "+33 1 99 00 00 01",
   source: "online",
   status: "booked",
+  emailStatus: null,
   actions: ["arrived", "no_show", "cancel"],
 };
 const luis: SlotReservation = {
@@ -98,4 +99,14 @@ test("avisa si el horario no tiene reservas", () => {
   renderCard([], { reserved: 0 });
   expect(screen.getByText("Sin reservas")).toBeInTheDocument();
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+test("señala solo los correos que no se enviaron", () => {
+  renderCard([
+    { ...ana, emailStatus: "failed" },
+    { ...ana, id: 3, name: "Eva Demo", emailStatus: "sent" },
+  ]);
+  const [first, second] = screen.getAllByRole("listitem");
+  expect(first).toHaveTextContent("Correo no enviado");
+  expect(second).not.toHaveTextContent("Correo no enviado");
 });

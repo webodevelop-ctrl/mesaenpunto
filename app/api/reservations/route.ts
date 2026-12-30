@@ -1,6 +1,7 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { errorResponse, readJson, unauthorized } from "@/lib/api";
 import { isValidDay, todayInParis } from "@/lib/dates";
+import { sendConfirmation } from "@/lib/mailer";
 import { parseNewReservation } from "@/lib/reservation-input";
 import { createReservation, listReservations } from "@/lib/reservations";
 import { getSessionUser } from "@/lib/session";
@@ -28,14 +29,17 @@ export async function POST(request: NextRequest) {
   const input = parseNewReservation(body, todayInParis());
   if (!input.ok) return errorResponse(400, "invalid_data", input.message);
 
-  const reservation = await createReservation(input.data);
-  if (reservation === "no_seats") {
+  const created = await createReservation(input.data);
+  if (created === "no_seats") {
     return errorResponse(
       409,
       "no_seats",
       `No quedan lugares suficientes a las ${input.data.time}. Elige otro horario.`,
     );
   }
+  const { reservation, cancelToken } = created;
+  // Después de responder: un servidor de correo lento no frena la reserva.
+  if (cancelToken) after(() => sendConfirmation(reservation, cancelToken));
   return Response.json(reservation, {
     status: 201,
     headers: { Location: `/api/reservations/${reservation.id}` },

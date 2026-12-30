@@ -36,6 +36,7 @@ export default async function DashboardPage({
           phone: item.phone,
           source: item.source,
           status: item.status,
+          emailStatus: item.emailStatus,
         }))}
         initialSlots={slots}
       />

@@ -9,7 +9,7 @@ export type SlotAction = "arrived" | "no_show" | "cancel";
 
 export type SlotReservation = Pick<
   Reservation,
-  "id" | "name" | "partySize" | "phone" | "source" | "status"
+  "id" | "name" | "partySize" | "phone" | "source" | "status" | "emailStatus"
 > & {
   /** Acciones permitidas ahora. Las decide quien usa la tarjeta. */
   actions: readonly SlotAction[];
@@ -109,7 +109,16 @@ export function SlotCard({
 }
 
 function ReservationRow({
-  reservation: { id, name, partySize, phone, source, status, actions },
+  reservation: {
+    id,
+    name,
+    partySize,
+    phone,
+    source,
+    status,
+    emailStatus,
+    actions,
+  },
   pending,
   onAction,
 }: {
@@ -147,6 +156,9 @@ function ReservationRow({
           {SOURCE_LABELS[source]} ·{" "}
           <span className="font-medium text-ink">{STATUS_LABELS[status]}</span>
         </p>
+        {emailStatus === "failed" && (
+          <p className="font-medium text-destructive">Correo no enviado</p>
+        )}
       </div>
       {buttons.length > 0 && (
         <div className="flex flex-wrap gap-2">

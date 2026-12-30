@@ -243,6 +243,20 @@ La pieza propia del sitio: una barra blanca sobre la foto, con radio de 14 px y 
 
 Al salir de la vista deja un resumen de lo elegido, que lleva de vuelta al campo Día: una línea con "Cambiar" sobre el botón fijo del teléfono y dos líneas junto al botón del encabezado. El cierre repite el campo Día, siempre igual al de la barra.
 
+### Reserva (`/book`)
+
+Fondo blanco, sin foto mientras se elige. Desde 768 px, 7 columnas para día, personas y horarios y 4 para los datos y el botón; en el teléfono, una sola columna en ese orden.
+
+- **Horarios:** casillas de bruma de 80 px, cuatro por fila, con la hora en letra de titular y los lugares libres debajo. La elegida es azul con texto blanco.
+- **Sin lugares:** la casilla pierde el fondo, la hora va tachada en tinta suave y el texto dice "Lleno" o "Quedan 2".
+- **Errores:** en rojo y peso 600, junto a lo que hay que corregir. Si el horario se llenó, el mensaje va sobre los horarios y recibe el foco.
+- **Botón deshabilitado:** bruma con texto en tinta suave.
+- **Confirmación:** la foto de la portada arriba, a sangre, con el velo del 15 % y el encabezado en blanco. Debajo, sobre blanco, "Tu mesa está reservada." y los datos en letra de titular.
+
+### Ver y cancelar (`/reservation/[token]`)
+
+Misma distribución que la confirmación, sin foto: el estado de la reserva es el titular y los datos van en letra de titular. "Cancelar reserva" es azul, como toda acción principal, y se reemplaza por la pregunta con "Sí, cancelar" (azul) y "Conservar la reserva" (bruma).
+
 ### Menu List
 
 Una lista abierta, sin líneas ni puntos: plato y descripción a la izquierda, precio a la derecha en cifras tabulares. El espacio separa los platos. Cada parte lleva su título en azul.

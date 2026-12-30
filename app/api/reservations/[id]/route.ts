@@ -1,5 +1,6 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { errorResponse, parseId, readJson, unauthorized } from "@/lib/api";
+import { sendCancellation } from "@/lib/mailer";
 import { parseStatus } from "@/lib/reservation-input";
 import {
   deleteReservation,
@@ -41,6 +42,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       "La reserva no puede pasar a ese estado.",
     );
   }
+  if (result.status === "cancelled") after(() => sendCancellation(result));
   return Response.json(result);
 }
 

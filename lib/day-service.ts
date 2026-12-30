@@ -7,7 +7,14 @@ import type { Slot } from "./slots.ts";
 /** Lo que la gestión usa de una reserva. */
 export type DayReservation = Pick<
   Reservation,
-  "id" | "time" | "partySize" | "name" | "phone" | "source" | "status"
+  | "id"
+  | "time"
+  | "partySize"
+  | "name"
+  | "phone"
+  | "source"
+  | "status"
+  | "emailStatus"
 >;
 
 export type ReservationAction = "arrived" | "no_show" | "cancel";

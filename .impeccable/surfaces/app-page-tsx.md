@@ -9,7 +9,7 @@ related_targets: []
 
 Modo: Persuade. Público: gente del barrio, desde el teléfono. Tarea: reservar una mesa.
 Prueba: menú, horas, dirección y teléfono de SPEC.md. Fotos de banco (`public/photos/sources.md`): nunca presentadas como el local.
-Pendiente: `/book` todavía no existe; el formulario le envía `party`, `date` y `time` por GET.
+El formulario envía `party`, `date` y `time` por GET a `/book`.
 
 ## Direction contract
 

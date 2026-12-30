@@ -81,13 +81,14 @@ El personal puede pasar entre `booked`, `arrived` y `no_show` para corregir erro
 1. El cliente elige personas y fecha. Los días cerrados y fuera de rango no se pueden elegir.
 2. Ve los horarios de almuerzo y cena. Los que no tienen lugares suficientes para su grupo aparecen deshabilitados.
 3. Deja nombre, correo y teléfono; los tres son obligatorios.
-4. Al confirmar, ve el resumen de la reserva y el aviso de que recibirá un correo.
+4. Al confirmar, ve la foto de la página de inicio arriba y, debajo, sobre fondo blanco, el resumen de la reserva y el aviso de que recibirá un correo.
 
 Si el horario se llena mientras completa el formulario, ve un mensaje claro y los horarios actualizados, sin perder sus datos.
 
 ### 4.3 Ver y cancelar la reserva (`/reservation/[token]`)
 
 - Muestra la reserva y un botón **Cancelar reserva**. Abrir el enlace no cancela nada: algunos programas de correo abren los enlaces automáticamente.
+- El botón pide confirmar antes de cancelar, porque no se puede deshacer.
 - Se puede cancelar hasta el día de la reserva, incluido **[S]**.
 - Si ya está cancelada, ya pasó o el enlace no es válido, se explica y se muestra el teléfono.
 
@@ -133,6 +134,9 @@ Si el horario se llena mientras completa el formulario, ve un mensaje claro y lo
 | Confirmación | Al crear una reserva con correo | Fecha, hora, personas, dirección, teléfono y enlace para cancelar |
 | Cancelación | Cuando cancela el personal | Datos de la reserva cancelada y teléfono |
 
+- **Asuntos:** "[Chez Lina] Tu mesa del <día> a las <hora>" y "[Chez Lina] Tu reserva está cancelada".
+- El enlace para cancelar es `SITE_URL/reservation/<token>`. `SITE_URL` es obligatoria en producción; en local, si falta, se usa `http://localhost:3000`.
+- Si faltan `SMTP_HOST`, `SMTP_PORT` o `MAIL_FROM`, el correo completo se escribe en el log y cuenta como no enviado.
 - Versión HTML y de texto simple.
 - El correo se envía después de guardar la reserva. Si el envío falla, **la reserva sigue siendo válida**, se registra el error y la gestión muestra "Correo no enviado" **[S]**.
 
@@ -208,7 +212,7 @@ Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: 
 
 - Contraseñas con un hash lento y con sal; sesión en cookie firmada, `HttpOnly`, `Secure` (en producción) y `SameSite=Lax`.
 - Token de cancelación aleatorio, de al menos 128 bits; en la base se guarda solo su hash.
-- La API pública nunca expone datos de otros clientes. Los registros no incluyen datos personales ni tokens.
+- La API pública nunca expone datos de otros clientes. Los registros no incluyen datos personales ni tokens, salvo el correo que se escribe en el log cuando falta configurar el SMTP (sección 6): en producción, el SMTP debe estar configurado.
 - Aviso breve junto al formulario: los datos se usan solo para gestionar la reserva.
 - Uso completo con teclado, etiquetas en los campos y contraste WCAG AA.
 - Secretos en variables de entorno, nunca en el repositorio.

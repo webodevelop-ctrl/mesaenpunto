@@ -23,6 +23,7 @@ const ana: DayReservation = {
   phone: "01 99 00 00 01",
   source: "online",
   status: "booked",
+  emailStatus: null,
 };
 const slots = [{ id: 1, weekday: 3, time: "20:00", seats: 10 }];
 

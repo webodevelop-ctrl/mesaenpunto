@@ -23,6 +23,7 @@ const base: DayReservation = {
   phone: "01 99 00 00 01",
   source: "online",
   status: "booked",
+  emailStatus: null,
 };
 
 test("ocupan lugares todas las reservas, salvo las canceladas", () => {

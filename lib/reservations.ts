@@ -1,21 +1,25 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { freeSeats } from "./booking-rule.ts";
 import { isoWeekday } from "./dates.ts";
 import { getPool, withTransaction } from "./db.ts";
 import type { NewReservation, Status } from "./reservation-input.ts";
 import { DINNER_TIMES, LUNCH_TIMES } from "./schedule.ts";
 
+/** Resultado del último correo de una reserva. */
+export type EmailStatus = "sent" | "failed";
+
 export type Reservation = NewReservation & {
   id: number;
   reference: string;
   status: Status;
+  emailStatus: EmailStatus | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
 const COLUMNS = `id, reference, date, to_char(time, 'HH24:MI') AS time,
   party_size AS "partySize", name, email, phone, source, status,
-  created_at AS "createdAt", updated_at AS "updatedAt"`;
+  email_status AS "emailStatus", created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 // Sin 0, O, 1 ni I, que se confunden al dictarlos por teléfono.
 const REFERENCE_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -84,10 +88,22 @@ export async function listAvailability(
   }));
 }
 
-/** Devuelve `"no_seats"`, sin guardar nada, si el grupo no cabe. */
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+
+/**
+ * Devuelve `"no_seats"`, sin guardar nada, si el grupo no cabe. El token del
+ * enlace para cancelar solo existe si hay correo, y solo aquí: en la base queda
+ * su hash.
+ */
 export function createReservation(
   input: NewReservation,
-): Promise<Reservation | "no_seats"> {
+): Promise<
+  { reservation: Reservation; cancelToken: string | null } | "no_seats"
+> {
+  const cancelToken = input.email
+    ? randomBytes(32).toString("base64url")
+    : null;
   return withTransaction(async (client) => {
     // El bloqueo hace esperar a las demás reservas de este horario. La suma va
     // en otra consulta, para que vea las que se guardaron durante la espera.
@@ -110,8 +126,9 @@ export function createReservation(
     for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt++) {
       const { rows } = await client.query<Reservation>(
         `INSERT INTO reservations
-           (reference, date, time, party_size, name, email, phone, source)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           (reference, date, time, party_size, name, email, phone, source,
+            cancel_token_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (reference) DO NOTHING RETURNING ${COLUMNS}`,
         [
           createReference(),
@@ -122,9 +139,10 @@ export function createReservation(
           input.email,
           input.phone,
           input.source,
+          cancelToken && hashToken(cancelToken),
         ],
       );
-      if (rows[0]) return rows[0];
+      if (rows[0]) return { reservation: rows[0], cancelToken };
     }
     throw new Error("No se pudo generar una referencia única.");
   });
@@ -145,6 +163,41 @@ export async function updateStatus(
   );
   if (rows[0]) return rows[0];
   return (await findReservation(id)) ? "not_allowed" : "not_found";
+}
+
+export async function setEmailStatus(
+  id: number,
+  status: EmailStatus,
+): Promise<void> {
+  await getPool().query(
+    "UPDATE reservations SET email_status = $2 WHERE id = $1",
+    [id, status],
+  );
+}
+
+export async function findReservationByToken(
+  token: string,
+): Promise<Reservation | undefined> {
+  const { rows } = await getPool().query<Reservation>(
+    `SELECT ${COLUMNS} FROM reservations WHERE cancel_token_hash = $1`,
+    [hashToken(token)],
+  );
+  return rows[0];
+}
+
+/** El cliente cancela hasta el día de la reserva, incluido. */
+export async function cancelByToken(
+  token: string,
+  today: string,
+): Promise<Reservation | "not_found" | "not_allowed"> {
+  const { rows } = await getPool().query<Reservation>(
+    `UPDATE reservations SET status = 'cancelled', updated_at = now()
+     WHERE cancel_token_hash = $1 AND status = 'booked' AND date >= $2
+     RETURNING ${COLUMNS}`,
+    [hashToken(token), today],
+  );
+  if (rows[0]) return rows[0];
+  return (await findReservationByToken(token)) ? "not_allowed" : "not_found";
 }
 
 /** Devuelve `false` si la reserva no existe. */

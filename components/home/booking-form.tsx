@@ -1,8 +1,6 @@
 import type { BookingMonth } from "@/lib/booking-days";
-import { MAX_ONLINE_PARTY } from "@/lib/reservation-input";
-import { RESTAURANT_PHONE } from "@/lib/restaurant";
 import { DINNER_TIMES, LUNCH_TIMES } from "@/lib/schedule";
-import { BookingField, DayOptions } from "./booking-field";
+import { BookingField, DayOptions, PartyOptions } from "./booking-field";
 import {
   BOOKING_DAY_ID,
   BOOKING_FORM_ID,
@@ -34,14 +32,7 @@ export function BookingForm({
         <DayOptions months={months} />
       </BookingField>
       <BookingField label="Personas" name="party" defaultValue="2">
-        {Array.from({ length: MAX_ONLINE_PARTY }, (_, index) => (
-          <option key={index} value={index + 1}>
-            {index === 0 ? "1 persona" : `${index + 1} personas`}
-          </option>
-        ))}
-        <option disabled value="">
-          Más de {MAX_ONLINE_PARTY}: llama al {RESTAURANT_PHONE}
-        </option>
+        <PartyOptions />
       </BookingField>
       <BookingField label="Horario" name="time" defaultValue={suggested.time}>
         <optgroup label="Almuerzo">

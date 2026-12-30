@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -10,6 +11,17 @@ vi.mock("@/lib/db", () => ({
   getPool: () => ({ query }),
   withTransaction: (run: (client: unknown) => unknown) => run({ query }),
 }));
+
+// Lo que corre después de responder, aquí corre enseguida.
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => unknown) => task(),
+}));
+const mailer = vi.hoisted(() => ({
+  sendConfirmation: vi.fn(),
+  sendCancellation: vi.fn(),
+}));
+vi.mock("@/lib/mailer", () => mailer);
 
 const newReservation = {
   date: "2027-01-05",
@@ -67,6 +79,8 @@ beforeEach(() => {
   // Martes, 20:15 en París.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T19:15:00Z") });
   query.mockReset();
+  mailer.sendConfirmation.mockReset();
+  mailer.sendCancellation.mockReset();
 });
 
 afterEach(() => {
@@ -128,7 +142,13 @@ describe("POST /api/reservations", () => {
     expect(response.headers.get("Location")).toBe("/api/reservations/7");
     expect(await response.json()).toEqual(reservation);
 
-    const [reference, ...values] = query.mock.lastCall?.[1] as unknown[];
+    const [reference, ...rest] = query.mock.lastCall?.[1] as unknown[];
+    const values = rest.slice(0, -1);
+    // El token va solo en el correo; en la base, su hash.
+    const [sent, token] = mailer.sendConfirmation.mock.lastCall!;
+    expect(sent).toEqual(reservation);
+    expect(token).toMatch(/^[\w-]{43}$/);
+    expect(rest.at(-1)).toBe(createHash("sha256").update(token).digest("hex"));
     expect(reference).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
     expect(values).toEqual([
       "2027-01-05",
@@ -159,6 +179,8 @@ describe("POST /api/reservations", () => {
     const values = query.mock.lastCall?.[1] as unknown[];
     expect(values[5]).toBeNull();
     expect(values[7]).toBe("phone");
+    expect(values[8]).toBeNull();
+    expect(mailer.sendConfirmation).not.toHaveBeenCalled();
   });
 
   test("usa otra referencia si la primera ya existe", async () => {
@@ -237,6 +259,9 @@ describe("/api/reservations/:id", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ...reservation, status });
     expect(query.mock.lastCall?.[1]).toEqual([7, status, from]);
+    expect(mailer.sendCancellation).toHaveBeenCalledTimes(
+      status === "cancelled" ? 1 : 0,
+    );
   });
 
   test("PATCH responde 409 si el cambio no está permitido", async () => {
