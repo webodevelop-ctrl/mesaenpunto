@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
   if (!input.ok) return errorResponse(400, "invalid_data", input.message);
 
   const reservation = await createReservation(input.data);
+  if (reservation === "no_seats") {
+    return errorResponse(
+      409,
+      "no_seats",
+      `No quedan lugares suficientes a las ${input.data.time}. Elige otro horario.`,
+    );
+  }
   return Response.json(reservation, {
     status: 201,
     headers: { Location: `/api/reservations/${reservation.id}` },

@@ -193,7 +193,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 | `GET /api/slots/:id` | Personal | Ver un cupo |
 | `PATCH /api/slots/:id` | Personal | Cambiar un solo cupo |
 | `DELETE /api/slots/:id` | Personal | Eliminar un horario semanal: deja de aceptar reservas |
-| `GET /api/availability?date=` | Público | Lugares libres por horario |
+| `GET /api/availability?date=` | Público | Lugares libres por horario: lista de `{ time, free }`, solo para los días que se pueden reservar |
 | `POST /api/reservations` | Público | Crear una reserva; `source: "phone"` requiere sesión |
 | `GET /api/reservations?date=` | Personal | Servicio del día |
 | `GET /api/reservations/:id` | Personal | Ver una reserva |

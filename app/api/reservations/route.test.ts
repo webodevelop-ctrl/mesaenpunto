@@ -6,7 +6,10 @@ import * as collection from "./route";
 
 // Doble de prueba: reemplaza a PostgreSQL.
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
-vi.mock("@/lib/db", () => ({ getPool: () => ({ query }) }));
+vi.mock("@/lib/db", () => ({
+  getPool: () => ({ query }),
+  withTransaction: (run: (client: unknown) => unknown) => run({ query }),
+}));
 
 const newReservation = {
   date: "2027-01-05",
@@ -46,6 +49,11 @@ function request(
 
 const context = (id: string) => ({ params: Promise.resolve({ id }) });
 const sessionFound = () => query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+// Las dos consultas previas al `INSERT`: el cupo y las reservas del horario.
+const slotIsFree = () =>
+  query
+    .mockResolvedValueOnce({ rows: [{ seats: 10 }] })
+    .mockResolvedValueOnce({ rows: [] });
 
 async function expectError(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
@@ -111,6 +119,7 @@ describe("GET /api/reservations", () => {
 
 describe("POST /api/reservations", () => {
   test("un cliente reserva sin sesión, incluso una hora de hoy que ya pasó", async () => {
+    slotIsFree();
     query.mockResolvedValueOnce({ rows: [reservation] });
     const response = await collection.POST(
       request("POST", { body: newReservation, session: false }),
@@ -134,6 +143,7 @@ describe("POST /api/reservations", () => {
 
   test("el personal registra una reserva por teléfono sin correo", async () => {
     sessionFound();
+    slotIsFree();
     query.mockResolvedValueOnce({ rows: [reservation] });
     const response = await collection.POST(
       request("POST", {
@@ -152,6 +162,7 @@ describe("POST /api/reservations", () => {
   });
 
   test("usa otra referencia si la primera ya existe", async () => {
+    slotIsFree();
     query
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [reservation] });
@@ -159,7 +170,8 @@ describe("POST /api/reservations", () => {
       request("POST", { body: newReservation, session: false }),
     );
     expect(response.status).toBe(201);
-    expect(query).toHaveBeenCalledTimes(2);
+    // El cupo, las reservas del horario y dos intentos de `INSERT`.
+    expect(query).toHaveBeenCalledTimes(4);
   });
 
   test.each([

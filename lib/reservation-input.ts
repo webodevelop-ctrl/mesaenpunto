@@ -20,6 +20,21 @@ export type NewReservation = {
 export const MAX_ONLINE_PARTY = 8;
 export const MAX_DAYS_AHEAD = 60;
 
+/** Un día que se puede reservar: reglas 2 a 4 de la sección 3 de SPEC.md. */
+export function parseBookingDate(date: unknown, today: string): Result<string> {
+  if (!isValidDay(date)) return invalid("La fecha no es válida.");
+  // Los días `YYYY-MM-DD` se comparan bien como texto.
+  if (date < today || date > addDays(today, MAX_DAYS_AHEAD)) {
+    return invalid(
+      `Se puede reservar desde hoy y hasta ${MAX_DAYS_AHEAD} días después.`,
+    );
+  }
+  if (!WEEKDAYS.includes(isoWeekday(date))) {
+    return invalid("El restaurante cierra los domingos y los lunes.");
+  }
+  return { ok: true, data: date };
+}
+
 /** Aplica las reglas 1 a 4 de la sección 3 de SPEC.md. `today` es de París. */
 export function parseNewReservation(
   body: unknown,
@@ -49,16 +64,8 @@ export function parseNewReservation(
     );
   }
 
-  if (!isValidDay(date)) return invalid("La fecha no es válida.");
-  // Los días `YYYY-MM-DD` se comparan bien como texto.
-  if (date < today || date > addDays(today, MAX_DAYS_AHEAD)) {
-    return invalid(
-      `Se puede reservar desde hoy y hasta ${MAX_DAYS_AHEAD} días después.`,
-    );
-  }
-  if (!WEEKDAYS.includes(isoWeekday(date))) {
-    return invalid("El restaurante cierra los domingos y los lunes.");
-  }
+  const day = parseBookingDate(date, today);
+  if (!day.ok) return day;
   if (
     typeof time !== "string" ||
     ![...LUNCH_TIMES, ...DINNER_TIMES].includes(time)
@@ -87,7 +94,7 @@ export function parseNewReservation(
   return {
     ok: true,
     data: {
-      date,
+      date: day.data,
       time,
       partySize,
       name: name.data,

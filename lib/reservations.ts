@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
-import { getPool } from "./db.ts";
+import { freeSeats } from "./booking-rule.ts";
+import { isoWeekday } from "./dates.ts";
+import { getPool, withTransaction } from "./db.ts";
 import type { NewReservation, Status } from "./reservation-input.ts";
+import { DINNER_TIMES, LUNCH_TIMES } from "./schedule.ts";
 
 export type Reservation = NewReservation & {
   id: number;
@@ -55,31 +58,76 @@ export async function findReservation(
   return rows[0];
 }
 
-// PENDIENTE: la regla del cupo (reglas 5 a 9 de la sección 3 de SPEC.md). Hasta
-// entonces, esta función acepta reservas aunque no queden lugares.
-export async function createReservation(
+/** Lugares libres de cada horario de un día; 0 si el horario ya no existe. */
+export async function listAvailability(
+  date: string,
+): Promise<{ time: string; free: number }[]> {
+  const [slots, reservations] = await Promise.all([
+    getPool().query<{ time: string; seats: number }>(
+      `SELECT to_char(time, 'HH24:MI') AS time, seats FROM slots
+       WHERE weekday = $1`,
+      [isoWeekday(date)],
+    ),
+    getPool().query<Pick<Reservation, "time" | "partySize" | "status">>(
+      `SELECT to_char(time, 'HH24:MI') AS time, party_size AS "partySize",
+         status
+       FROM reservations WHERE date = $1`,
+      [date],
+    ),
+  ]);
+  return [...LUNCH_TIMES, ...DINNER_TIMES].map((time) => ({
+    time,
+    free: freeSeats(
+      slots.rows.find((slot) => slot.time === time)?.seats ?? 0,
+      reservations.rows.filter((reservation) => reservation.time === time),
+    ),
+  }));
+}
+
+/** Devuelve `"no_seats"`, sin guardar nada, si el grupo no cabe. */
+export function createReservation(
   input: NewReservation,
-): Promise<Reservation> {
-  for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt++) {
-    const { rows } = await getPool().query<Reservation>(
-      `INSERT INTO reservations
-         (reference, date, time, party_size, name, email, phone, source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (reference) DO NOTHING RETURNING ${COLUMNS}`,
-      [
-        createReference(),
-        input.date,
-        input.time,
-        input.partySize,
-        input.name,
-        input.email,
-        input.phone,
-        input.source,
-      ],
+): Promise<Reservation | "no_seats"> {
+  return withTransaction(async (client) => {
+    // El bloqueo hace esperar a las demás reservas de este horario. La suma va
+    // en otra consulta, para que vea las que se guardaron durante la espera.
+    const { rows: slots } = await client.query<{ seats: number }>(
+      "SELECT seats FROM slots WHERE weekday = $1 AND time = $2 FOR UPDATE",
+      [isoWeekday(input.date), input.time],
     );
-    if (rows[0]) return rows[0];
-  }
-  throw new Error("No se pudo generar una referencia única.");
+    if (!slots[0]) return "no_seats";
+    const { rows: reservations } = await client.query<
+      Pick<Reservation, "partySize" | "status">
+    >(
+      `SELECT party_size AS "partySize", status FROM reservations
+       WHERE date = $1 AND time = $2`,
+      [input.date, input.time],
+    );
+    if (input.partySize > freeSeats(slots[0].seats, reservations)) {
+      return "no_seats";
+    }
+
+    for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt++) {
+      const { rows } = await client.query<Reservation>(
+        `INSERT INTO reservations
+           (reference, date, time, party_size, name, email, phone, source)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (reference) DO NOTHING RETURNING ${COLUMNS}`,
+        [
+          createReference(),
+          input.date,
+          input.time,
+          input.partySize,
+          input.name,
+          input.email,
+          input.phone,
+          input.source,
+        ],
+      );
+      if (rows[0]) return rows[0];
+    }
+    throw new Error("No se pudo generar una referencia única.");
+  });
 }
 
 /**
