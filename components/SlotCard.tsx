@@ -13,6 +13,8 @@ export type SlotReservation = Pick<
 > & {
   /** Acciones permitidas ahora. Las decide quien usa la tarjeta. */
   actions: readonly SlotAction[];
+  /** De las permitidas, las que se muestran deshabilitadas. */
+  disabledActions?: readonly SlotAction[];
 };
 
 /** Para devolver el foco a una reserva cuando su botón desaparece. */
@@ -118,6 +120,7 @@ function ReservationRow({
     status,
     emailStatus,
     actions,
+    disabledActions = [],
   },
   pending,
   onAction,
@@ -169,7 +172,7 @@ function ReservationRow({
               size="touch"
               className={cn(action === status && pressed)}
               aria-pressed={action === "cancel" ? undefined : action === status}
-              disabled={pending}
+              disabled={pending || disabledActions.includes(action)}
               // Conserva el foco del teclado mientras se guarda.
               focusableWhenDisabled
               aria-label={`${label}: ${name}`}

@@ -1,8 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { todayInParis } from "../lib/dates.ts";
+import { adjacentServiceDay } from "../lib/day-service.ts";
+
+const TODAY = todayInParis();
+const NEXT_SERVICE_DAY = adjacentServiceDay(TODAY, 1);
 
 // Lee los datos reales, pero responde aquí a cada cambio: la base de datos y
 // los datos de demo quedan como estaban.
-async function openDashboard(page: Page) {
+async function openDashboard(page: Page, day = NEXT_SERVICE_DAY) {
   const ana = {
     id: 1,
     time: "20:00",
@@ -31,7 +36,7 @@ async function openDashboard(page: Page) {
   await page.getByLabel("Contraseña").fill("demo1234");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL("/dashboard");
-  await page.goto("/dashboard?date=2027-01-05");
+  await page.goto(`/dashboard?date=${day}`);
   await expect(page.getByText("Ana Prueba")).toBeVisible();
   return {
     addOnline: () => {
@@ -41,7 +46,8 @@ async function openDashboard(page: Page) {
 }
 
 test("marca una llegada y cancela con confirmación", async ({ page }) => {
-  await openDashboard(page);
+  // La llegada solo se marca desde el día de la reserva.
+  await openDashboard(page, TODAY);
   const arrived = page.getByRole("button", {
     name: "Llegó: Ana Prueba",
     exact: true,

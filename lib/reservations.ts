@@ -149,17 +149,22 @@ export function createReservation(
 }
 
 /**
- * Cambia el estado. La condición va en el mismo `UPDATE`, para que dos cambios
- * simultáneos no se salten las reglas.
+ * Cambia el estado. Las condiciones van en el mismo `UPDATE`, para que dos
+ * cambios simultáneos no se salten las reglas. `today` es de París: "Llegó" y
+ * "No llegó" se marcan desde el día de la reserva, nunca antes.
  */
 export async function updateStatus(
   id: number,
   status: Status,
+  today: string,
 ): Promise<Reservation | "not_found" | "not_allowed"> {
+  const lastDay = status === "arrived" || status === "no_show" ? today : null;
   const { rows } = await getPool().query<Reservation>(
     `UPDATE reservations SET status = $2, updated_at = now()
-     WHERE id = $1 AND status = ANY($3::text[]) RETURNING ${COLUMNS}`,
-    [id, status, ALLOWED_FROM[status]],
+     WHERE id = $1 AND status = ANY($3::text[])
+       AND ($4::date IS NULL OR date <= $4::date)
+     RETURNING ${COLUMNS}`,
+    [id, status, ALLOWED_FROM[status], lastDay],
   );
   if (rows[0]) return rows[0];
   return (await findReservation(id)) ? "not_allowed" : "not_found";

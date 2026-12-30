@@ -61,7 +61,7 @@ Las mismas reglas valen para las reservas en línea y por teléfono, y se valida
 | `no_show` | No llegó | Sí **[S]** |
 | `cancelled` | Cancelada por el cliente o el personal; definitiva | No |
 
-El personal puede pasar entre `booked`, `arrived` y `no_show` para corregir errores **[S]**. Solo se cancela una reserva `booked` **[S]**.
+El personal puede pasar entre `booked`, `arrived` y `no_show` para corregir errores **[S]**. `arrived` y `no_show` se aceptan desde el día de la reserva (en París), nunca antes; volver a `booked` se puede siempre. En fechas futuras, la gestión muestra esos botones deshabilitados y explica por qué. Solo se cancela una reserva `booked` **[S]**.
 
 ## 4. Sitio público
 

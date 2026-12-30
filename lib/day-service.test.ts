@@ -4,6 +4,7 @@ import {
   allowedActions,
   buildMeals,
   type DayReservation,
+  disabledActions,
   longDayLabel,
   statusAfter,
 } from "./day-service.ts";
@@ -60,6 +61,18 @@ test("solo se cancela una reserva sin llegada registrada", () => {
   expect(allowedActions("arrived")).not.toContain("cancel");
   expect(allowedActions("no_show")).not.toContain("cancel");
   expect(allowedActions("cancelled")).toEqual([]);
+});
+
+test("antes del día de la reserva no se marca la llegada, pero sí se deshace", () => {
+  const tomorrow = "2026-12-31";
+  expect(disabledActions("booked", tomorrow, DAY)).toEqual([
+    "arrived",
+    "no_show",
+  ]);
+  expect(disabledActions("arrived", tomorrow, DAY)).toEqual(["no_show"]);
+  expect(disabledActions("no_show", tomorrow, DAY)).toEqual(["arrived"]);
+  expect(disabledActions("booked", DAY, DAY)).toEqual([]);
+  expect(disabledActions("booked", DAY, tomorrow)).toEqual([]);
 });
 
 test("repetir una acción la deshace", () => {

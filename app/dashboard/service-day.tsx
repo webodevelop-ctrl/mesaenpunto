@@ -21,6 +21,7 @@ import { todayInParis } from "@/lib/dates";
 import {
   allowedActions,
   buildMeals,
+  disabledActions,
   type DayReservation,
   guestsLabel,
   isServiceDay,
@@ -220,6 +221,11 @@ export function ServiceDay({
         </p>
       ) : (
         <>
+          {day > today && reservations.length > 0 && (
+            <p className="mt-2 mb-6 text-sm text-ink-soft lg:mb-0">
+              “Llegó” y “No llegó” se activan el día de la reserva.
+            </p>
+          )}
           <div className="mt-2 grid items-start gap-x-6 gap-y-12 lg:mt-8 lg:grid-cols-2">
             {meals.map(({ title, guests, slots: mealSlots }) => (
               <section
@@ -249,6 +255,11 @@ export function ServiceDay({
                       reservations={slot.reservations.map((item) => ({
                         ...item,
                         actions: allowedActions(item.status),
+                        disabledActions: disabledActions(
+                          item.status,
+                          day,
+                          today,
+                        ),
                       }))}
                       pendingIds={pendingIds}
                       onAction={handleAction}

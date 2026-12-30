@@ -1,5 +1,6 @@
 import { after, type NextRequest } from "next/server";
 import { errorResponse, parseId, readJson, unauthorized } from "@/lib/api";
+import { todayInParis } from "@/lib/dates";
 import { sendCancellation } from "@/lib/mailer";
 import { parseStatus } from "@/lib/reservation-input";
 import {
@@ -33,7 +34,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   const input = parseStatus(await readJson(request));
   if (!input.ok) return errorResponse(400, "invalid_data", input.message);
 
-  const result = await updateStatus(id, input.data);
+  const result = await updateStatus(id, input.data, todayInParis());
   if (result === "not_found") return notFound();
   if (result === "not_allowed") {
     return errorResponse(

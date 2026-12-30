@@ -93,6 +93,22 @@ export function statusAfter(status: Status, action: ReservationAction): Status {
   return status === action ? "booked" : action;
 }
 
+/**
+ * Acciones a la vista, pero deshabilitadas: antes del día de la reserva no se
+ * marca si el cliente llegó. Deshacer una marca puesta por error se puede.
+ */
+export function disabledActions(
+  status: Status,
+  day: string,
+  today: string,
+): ReservationAction[] {
+  if (day <= today) return [];
+  return allowedActions(status).filter((action) => {
+    const next = statusAfter(status, action);
+    return next === "arrived" || next === "no_show";
+  });
+}
+
 export function guestsLabel(count: number): string {
   return `${count} ${count === 1 ? "persona" : "personas"}`;
 }

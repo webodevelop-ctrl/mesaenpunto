@@ -33,6 +33,8 @@ let failWith: number | "network" | null;
 const writes: { method: string; path: string; body: unknown }[] = [];
 
 beforeEach(() => {
+  // Mediodía de DAY en París: el panel vuelve a calcular "hoy" al actualizarse.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${DAY}T11:00:00Z`) });
   stored = [ana];
   failWith = null;
   writes.length = 0;
@@ -61,10 +63,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function renderDay() {
+async function renderDay(day = DAY) {
   render(
     <ServiceDay
-      day={DAY}
+      day={day}
       today={DAY}
       initialReservations={[ana]}
       initialSlots={slots}
@@ -86,6 +88,22 @@ test("Llegó guarda el estado, y repetirlo lo deshace", async () => {
     { status: "arrived" },
     { status: "booked" },
   ]);
+});
+
+test("para mañana no se marca la llegada, pero sí se puede cancelar", async () => {
+  await renderDay("2026-12-31");
+  for (const label of ["Llegó", "No llegó"]) {
+    const button = screen.getByRole("button", { name: `${label}: Ana Demo` });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button);
+  }
+  expect(writes).toEqual([]);
+  expect(
+    screen.getByText(/se activan el día de la reserva/),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Cancelar: Ana Demo" }),
+  ).not.toHaveAttribute("aria-disabled", "true");
 });
 
 test("Cancelar pide confirmación", async () => {

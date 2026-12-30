@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
+import { toTokenReservation } from "@/lib/token-reservation";
 import * as item from "./[id]/route";
 import * as collection from "./route";
 
@@ -249,20 +250,23 @@ describe("/api/reservations/:id", () => {
   });
 
   test.each([
-    ["booked", ["booked", "arrived", "no_show"]],
-    ["arrived", ["booked", "arrived", "no_show"]],
-    ["no_show", ["booked", "arrived", "no_show"]],
-    ["cancelled", ["booked"]],
-  ])("PATCH pasa a %s solo desde %j", async (status, from) => {
-    query.mockResolvedValueOnce({ rows: [{ ...reservation, status }] });
-    const response = await patch({ status });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ...reservation, status });
-    expect(query.mock.lastCall?.[1]).toEqual([7, status, from]);
-    expect(mailer.sendCancellation).toHaveBeenCalledTimes(
-      status === "cancelled" ? 1 : 0,
-    );
-  });
+    ["booked", ["booked", "arrived", "no_show"], null],
+    ["arrived", ["booked", "arrived", "no_show"], "2027-01-05"],
+    ["no_show", ["booked", "arrived", "no_show"], "2027-01-05"],
+    ["cancelled", ["booked"], null],
+  ])(
+    "PATCH pasa a %s solo desde %j, con fecha límite %j",
+    async (status, from, lastDay) => {
+      query.mockResolvedValueOnce({ rows: [{ ...reservation, status }] });
+      const response = await patch({ status });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ...reservation, status });
+      expect(query.mock.lastCall?.[1]).toEqual([7, status, from, lastDay]);
+      expect(mailer.sendCancellation).toHaveBeenCalledTimes(
+        status === "cancelled" ? 1 : 0,
+      );
+    },
+  );
 
   test("PATCH responde 409 si el cambio no está permitido", async () => {
     query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({
@@ -273,6 +277,32 @@ describe("/api/reservations/:id", () => {
       409,
       "status_not_allowed",
     );
+  });
+
+  test("PATCH no acepta arrived en una reserva para mañana, y el cliente todavía puede cancelar", async () => {
+    // Hoy es 2027-01-05. El doble guarda la reserva y aplica las condiciones
+    // del `UPDATE`: el estado y, si la hay, una fecha límite.
+    const stored = { ...reservation, date: "2027-01-06" };
+    query.mockImplementation(async (sql: string, values: unknown[]) => {
+      if (sql.startsWith("UPDATE")) {
+        const [, status, from] = values as [number, string, string[]];
+        const limit = /\bdate <= \$(\d+)/.exec(sql);
+        const allowed =
+          from.includes(stored.status) &&
+          (!limit || stored.date <= String(values[Number(limit[1]) - 1]));
+        if (!allowed) return { rows: [] };
+        stored.status = status;
+      }
+      return { rows: [{ ...stored }] };
+    });
+
+    const response = await patch({ status: "arrived" });
+
+    // `soft`: muestra las dos consecuencias del bug, no solo la primera.
+    expect.soft(response.status).toBe(409);
+    const { rows } = await query("SELECT");
+    // `active` es lo que muestra el botón para cancelar en su página.
+    expect.soft(toTokenReservation(rows[0], "2027-01-05").state).toBe("active");
   });
 
   test.each([{}, { status: "done" }, { status: "arrived", partySize: 2 }])(
