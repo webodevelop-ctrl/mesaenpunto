@@ -1,0 +1,13 @@
+.next/
+out/
+next-env.d.ts
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+
+# Archivos que no genera el proyecto
+.claude/
+skills-lock.json
+CLAUDE.md
+SPEC.md

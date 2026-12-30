@@ -1,0 +1,16 @@
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { configDefaults, defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+  },
+  test: {
+    // Los tests de componentes piden jsdom con `// @vitest-environment jsdom`.
+    environment: "node",
+    setupFiles: ["./vitest.setup.ts"],
+    exclude: [...configDefaults.exclude, "e2e/**", ".next/**", ".claude/**"],
+  },
+});

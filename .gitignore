@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Secretos: solo .env.example queda en Git
+.env
+.env.*
+!.env.example
+
+# Configuración personal de Claude Code
+.claude/settings.local.json
+
+# Sistema y registros
+.DS_Store
+*.log

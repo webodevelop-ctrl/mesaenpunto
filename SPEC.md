@@ -100,7 +100,7 @@ Si el horario se llena mientras completa el formulario, ve un mensaje claro y lo
 
 - Una cuenta por persona, con correo y contraseña de al menos 12 caracteres **[S]**. Todas tienen los mismos permisos.
 - Desde `/dashboard`, quien ya tiene cuenta agrega a otra persona con su nombre, correo y una contraseña inicial **[S]**.
-- La primera cuenta real se crea con un script de línea de comandos, que también restablece contraseñas y elimina cuentas **[S]**. En local, `npm run seed` crea una cuenta de demo.
+- La primera cuenta real se crea con un script de línea de comandos, que también restablece contraseñas y elimina cuentas **[S]**. La API además permite ver, corregir y eliminar cuentas, todavía sin pantalla en la gestión. En local, `npm run seed` crea una cuenta de demo.
 
 ### 5.2 Servicio del día (`/dashboard`)
 
@@ -149,7 +149,7 @@ Tres tablas:
 | Tabla | Columnas principales |
 |---|---|
 | `users` | `id`, `name`, `email` (único), `password_hash`, `created_at` |
-| `slots` | `id`, `weekday`, `time`, `seats`; (`weekday`, `time`) único |
+| `slots` | `id`, `weekday` (ISO: martes es 2, sábado es 6), `time`, `seats`; (`weekday`, `time`) único |
 | `reservations` | `id`, `reference` (6 caracteres, única), `date`, `time`, `party_size`, `name`, `email` (opcional), `phone`, `source` (`online`, `phone`), `status`, `cancel_token_hash`, `email_status`, `created_at`, `updated_at` |
 
 Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
@@ -159,16 +159,17 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 `npm run seed` carga datos ficticios para probar el sitio en local:
 
 - Una cuenta de personal, cuyo correo y contraseña se muestran al terminar.
-- Reservas en los próximos días de atención, en línea y por teléfono, con distintos estados y al menos un horario lleno. Respetan las reglas de la sección 3.
+- Los 40 horarios, con cupo 10.
+- Diez reservas en los próximos dos días de atención, hoy incluido, en línea y por teléfono, con distintos estados. Respetan las reglas de la sección 3. El primer día tiene las 12:30 llenas y 6 lugares reservados a las 20:00.
 - Usa direcciones `@example.com` y no envía correos.
-- Se puede ejecutar varias veces sin duplicar datos, y se niega a correr en producción **[S]**.
+- Cada ejecución restablece todo: **borra todas las reservas**, también las que no son de demo, y vuelve los cupos a 10. No duplica datos y se niega a correr en producción **[S]**.
 
 ### Decisiones técnicas
 
 - **Sobreventa:** dentro de una transacción se bloquea la fila de `slots` (`SELECT … FOR UPDATE`), se suman las personas y recién entonces se inserta.
 - **Fechas:** `date` y `time` son valores locales de París, sin conversión a UTC. `pg` debe devolver `DATE` como texto, para que ninguna fecha cambie de día.
 - **Actualización en vivo:** consulta periódica cada pocos segundos. Alcanza para un restaurante y evita mantener conexiones abiertas.
-- **Sesión:** cookie firmada con un secreto del servidor y con vencimiento, sin tabla de sesiones **[S]**. En cada solicitud se comprueba que la cuenta todavía exista.
+- **Sesión:** cookie firmada con un secreto del servidor y con vencimiento, sin tabla de sesiones **[S]**. Dura 12 horas **[S]**. En cada solicitud se comprueba que la cuenta todavía exista.
 
 ### API
 
@@ -176,17 +177,27 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 |---|---|---|
 | `POST /api/auth` | Público | Iniciar sesión |
 | `DELETE /api/auth` | Personal | Cerrar sesión |
+| `GET /api/users` | Personal | Ver las cuentas |
 | `POST /api/users` | Personal | Agregar a una persona |
+| `GET /api/users/:id` | Personal | Ver una cuenta |
+| `PATCH /api/users/:id` | Personal | Cambiar el nombre o el correo, no la contraseña |
+| `DELETE /api/users/:id` | Personal | Eliminar una cuenta, salvo la propia |
 | `GET /api/slots` | Personal | Ver cupos |
-| `PUT /api/slots` | Personal | Cambiar los cupos, todos o ninguno |
+| `PUT /api/slots` | Personal | Cambiar los cupos, todos o ninguno: lista de `{ id, seats }` |
+| `POST /api/slots` | Personal | Crear un horario que falte, solo en los días y horas de la sección 2 |
+| `GET /api/slots/:id` | Personal | Ver un cupo |
+| `PATCH /api/slots/:id` | Personal | Cambiar un solo cupo |
+| `DELETE /api/slots/:id` | Personal | Eliminar un horario semanal: deja de aceptar reservas |
 | `GET /api/availability?date=` | Público | Lugares libres por horario |
 | `POST /api/reservations` | Público | Crear una reserva; `source: "phone"` requiere sesión |
 | `GET /api/reservations?date=` | Personal | Servicio del día |
+| `GET /api/reservations/:id` | Personal | Ver una reserva |
 | `PATCH /api/reservations/:id` | Personal | Cambiar el estado, incluida la cancelación |
+| `DELETE /api/reservations/:id` | Personal | Borrar una reserva y sus datos personales; para anularla se usa el estado `cancelled` |
 | `GET /api/reservations/token/:token` | Enlace | Ver la reserva |
 | `POST /api/reservations/token/:token/cancel` | Enlace | Cancelarla |
 
-Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión, `404` no encontrado, `409` sin lugares o cambio de estado no permitido.
+Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión o credenciales incorrectas, `404` no encontrado, `409` sin lugares, cambio de estado no permitido, correo ya registrado, horario que ya existe o intento de eliminar la propia cuenta.
 
 ## 8. Seguridad, privacidad y accesibilidad
 
@@ -283,9 +294,9 @@ Menú de ejemplo, para que lo corrijas. Vive en un archivo del código y no se e
 4. "No llegó" no libera lugares, y el personal puede corregir "Llegó" y "No llegó".
 5. Solo se cancelan reservas en estado `booked`; el cliente puede hacerlo hasta el mismo día, incluido.
 6. El correo es opcional en las reservas por teléfono.
-7. Quien agrega una cuenta define la contraseña inicial, de 12 caracteres o más. Restablecer contraseñas y eliminar cuentas se hace por línea de comandos.
+7. Quien agrega una cuenta define la contraseña inicial, de 12 caracteres o más. Restablecer contraseñas se hace por línea de comandos; eliminar cuentas, también por la API.
 8. La gestión señala los correos no enviados; no hay reintento automático.
-9. La sesión es una cookie firmada, porque no hay tabla de sesiones. `npm run seed` no corre en producción.
+9. La sesión es una cookie firmada, porque no hay tabla de sesiones, y dura 12 horas. Cerrar sesión borra la cookie del navegador, pero no invalida una copia hecha antes. `npm run seed` no corre en producción.
 10. Entendí "menú fijo" como un menú que no se edita desde la gestión, no como una fórmula de precio cerrado.
 
 **Pendiente antes de publicar con clientes reales**

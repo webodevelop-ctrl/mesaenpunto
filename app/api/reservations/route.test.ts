@@ -1,0 +1,255 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
+import * as item from "./[id]/route";
+import * as collection from "./route";
+
+// Doble de prueba: reemplaza a PostgreSQL.
+const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+vi.mock("@/lib/db", () => ({ getPool: () => ({ query }) }));
+
+const newReservation = {
+  date: "2027-01-05",
+  time: "19:30",
+  partySize: 4,
+  name: "Noa",
+  email: "noa@example.com",
+  phone: "01 99 00 00 01",
+};
+const reservation = {
+  ...newReservation,
+  id: 7,
+  reference: "ABC234",
+  source: "online",
+  status: "booked",
+};
+
+function request(
+  method: string,
+  {
+    body,
+    session = true,
+    search = "",
+  }: {
+    body?: unknown;
+    session?: boolean;
+    search?: string;
+  } = {},
+) {
+  const token = createSessionToken(1, new Date(Date.now() + 60_000));
+  return new NextRequest(`http://localhost/api/reservations${search}`, {
+    method,
+    headers: session ? { cookie: `${SESSION_COOKIE}=${token}` } : {},
+    body: JSON.stringify(body),
+  });
+}
+
+const context = (id: string) => ({ params: Promise.resolve({ id }) });
+const sessionFound = () => query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+
+async function expectError(response: Response, status: number, code: string) {
+  expect(response.status).toBe(status);
+  expect(await response.json()).toEqual({
+    error: { code, message: expect.any(String) },
+  });
+}
+
+beforeEach(() => {
+  vi.stubEnv("SESSION_SECRET", "test-secret-test-secret-test-secret");
+  // Martes, 20:15 en París.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T19:15:00Z") });
+  query.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("las rutas del personal responden 401 sin sesión", async () => {
+  const none = { session: false };
+  const byPhone = { ...newReservation, source: "phone" };
+  const responses = [
+    await collection.GET(
+      request("GET", { ...none, search: "?date=2027-01-05" }),
+    ),
+    await collection.POST(request("POST", { ...none, body: byPhone })),
+    await item.GET(request("GET", none), context("7")),
+    await item.PATCH(
+      request("PATCH", { ...none, body: { status: "arrived" } }),
+      context("7"),
+    ),
+    await item.DELETE(request("DELETE", none), context("7")),
+  ];
+  for (const response of responses) {
+    await expectError(response, 401, "unauthorized");
+  }
+  expect(query).not.toHaveBeenCalled();
+});
+
+describe("GET /api/reservations", () => {
+  test.each([[[reservation]], [[]]])("lista las de un día", async (rows) => {
+    sessionFound();
+    query.mockResolvedValueOnce({ rows });
+    const response = await collection.GET(
+      request("GET", { search: "?date=2027-01-05" }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(rows);
+    expect(query.mock.lastCall?.[1]).toEqual(["2027-01-05"]);
+  });
+
+  test.each(["", "?date=", "?date=2027-02-30", "?date=today"])(
+    "rechaza una fecha no válida: %j",
+    async (search) => {
+      sessionFound();
+      const response = await collection.GET(request("GET", { search }));
+      await expectError(response, 400, "invalid_data");
+      expect(query).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+describe("POST /api/reservations", () => {
+  test("un cliente reserva sin sesión, incluso una hora de hoy que ya pasó", async () => {
+    query.mockResolvedValueOnce({ rows: [reservation] });
+    const response = await collection.POST(
+      request("POST", { body: newReservation, session: false }),
+    );
+    expect(response.status).toBe(201);
+    expect(response.headers.get("Location")).toBe("/api/reservations/7");
+    expect(await response.json()).toEqual(reservation);
+
+    const [reference, ...values] = query.mock.lastCall?.[1] as unknown[];
+    expect(reference).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    expect(values).toEqual([
+      "2027-01-05",
+      "19:30",
+      4,
+      "Noa",
+      "noa@example.com",
+      "01 99 00 00 01",
+      "online",
+    ]);
+  });
+
+  test("el personal registra una reserva por teléfono sin correo", async () => {
+    sessionFound();
+    query.mockResolvedValueOnce({ rows: [reservation] });
+    const response = await collection.POST(
+      request("POST", {
+        body: {
+          ...newReservation,
+          source: "phone",
+          email: undefined,
+          partySize: 9,
+        },
+      }),
+    );
+    expect(response.status).toBe(201);
+    const values = query.mock.lastCall?.[1] as unknown[];
+    expect(values[5]).toBeNull();
+    expect(values[7]).toBe("phone");
+  });
+
+  test("usa otra referencia si la primera ya existe", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [reservation] });
+    const response = await collection.POST(
+      request("POST", { body: newReservation, session: false }),
+    );
+    expect(response.status).toBe(201);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([
+    undefined,
+    null,
+    {},
+    { ...newReservation, partySize: 9 },
+    { ...newReservation, date: "2027-01-04" },
+    { ...newReservation, status: "arrived" },
+  ])("rechaza datos no válidos: %j", async (body) => {
+    const response = await collection.POST(
+      request("POST", { body, session: false }),
+    );
+    await expectError(response, 400, "invalid_data");
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/reservations/:id", () => {
+  const patch = (body: unknown, id = "7") =>
+    item.PATCH(request("PATCH", { body }), context(id));
+  const calls = {
+    GET: (id: string) => item.GET(request("GET"), context(id)),
+    PATCH: (id: string) => patch({ status: "arrived" }, id),
+    DELETE: (id: string) => item.DELETE(request("DELETE"), context(id)),
+  };
+
+  beforeEach(() => {
+    sessionFound();
+  });
+
+  test.each(Object.entries(calls))(
+    "%s rechaza un id no válido",
+    async (_method, call) => {
+      await expectError(await call("abc"), 400, "invalid_data");
+      expect(query).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test.each(Object.entries(calls))(
+    "%s responde 404 si no existe",
+    async (_method, call) => {
+      query.mockResolvedValue({ rows: [] });
+      await expectError(await call("99"), 404, "not_found");
+    },
+  );
+
+  test("GET devuelve la reserva", async () => {
+    query.mockResolvedValueOnce({ rows: [reservation] });
+    const response = await calls.GET("7");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(reservation);
+  });
+
+  test.each([
+    ["booked", ["booked", "arrived", "no_show"]],
+    ["arrived", ["booked", "arrived", "no_show"]],
+    ["no_show", ["booked", "arrived", "no_show"]],
+    ["cancelled", ["booked"]],
+  ])("PATCH pasa a %s solo desde %j", async (status, from) => {
+    query.mockResolvedValueOnce({ rows: [{ ...reservation, status }] });
+    const response = await patch({ status });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...reservation, status });
+    expect(query.mock.lastCall?.[1]).toEqual([7, status, from]);
+  });
+
+  test("PATCH responde 409 si el cambio no está permitido", async () => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({
+      rows: [{ ...reservation, status: "cancelled" }],
+    });
+    await expectError(
+      await patch({ status: "booked" }),
+      409,
+      "status_not_allowed",
+    );
+  });
+
+  test.each([{}, { status: "done" }, { status: "arrived", partySize: 2 }])(
+    "PATCH rechaza datos no válidos: %j",
+    async (body) => {
+      await expectError(await patch(body), 400, "invalid_data");
+      expect(query).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test("DELETE borra la reserva, sin cuerpo", async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 7 }] });
+    const response = await calls.DELETE("7");
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+  });
+});
