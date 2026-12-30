@@ -69,7 +69,12 @@ El personal puede pasar entre `booked`, `arrived` y `no_show` para corregir erro
 
 - Presentación de Chez Lina con un botón **Reservar** visible sin desplazarse, menú, días y horas, dirección y teléfono (enlace `tel:`).
 - Debe ser muy bonita y funcionar igual de bien en el teléfono, desde 360 px de ancho.
-- **Las fotos y la dirección visual se deciden en el paso de diseño**, antes de construir esta página.
+- **Dirección visual:** moderna, con la foto de noche a pantalla completa, un titular enorme, un solo azul intenso y sin marcos, degradados ni efecto de vidrio. Está documentada en `DESIGN.md`.
+- **Fotos:** de Pexels, en `public/photos/`. El pie aclara que no muestran el restaurante, sus platos ni su equipo.
+- **Reservar una mesa:** en el encabezado, en una barra sobre la foto (día, personas y horario) y, en el teléfono, en un botón fijo abajo. Todos llevan a `/book?date=&party=&time=` con lo elegido en la barra. Cuando la barra no está a la vista, lo elegido se lee junto al botón, con un enlace para cambiarlo.
+- **Valores iniciales:** 2 personas y las 20:00 de hoy. Si ya pasaron, el próximo horario de hoy; después del último, el siguiente día de atención a las 20:00. Las horas pasadas de hoy se pueden elegir igual (sección 3, regla 3).
+- **Dirección:** el enlace "Cómo llegar" busca en Google Maps la dirección de `lib/restaurant.ts`.
+- **Página no encontrada:** en español, con enlace al inicio y teléfono.
 
 ### 4.2 Reservar (`/book`)
 

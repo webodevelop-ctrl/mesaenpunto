@@ -55,6 +55,7 @@ export function LoginForm() {
           <FieldLabel htmlFor="email">Correo</FieldLabel>
           <Input
             id="email"
+            className="h-12 md:text-base"
             name="email"
             type="email"
             autoComplete="username"
@@ -66,6 +67,7 @@ export function LoginForm() {
           <FieldLabel htmlFor="password">Contraseña</FieldLabel>
           <Input
             id="password"
+            className="h-12 md:text-base"
             name="password"
             type="password"
             autoComplete="current-password"
@@ -73,7 +75,11 @@ export function LoginForm() {
             required
           />
         </Field>
-        <Button type="submit" disabled={pending}>
+        <Button
+          type="submit"
+          className="h-12 text-base font-semibold"
+          disabled={pending}
+        >
           {pending ? "Entrando…" : "Entrar"}
         </Button>
       </FieldGroup>

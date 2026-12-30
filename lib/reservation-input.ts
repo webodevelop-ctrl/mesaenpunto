@@ -17,8 +17,8 @@ export type NewReservation = {
   source: "online" | "phone";
 };
 
-const MAX_ONLINE_PARTY = 8;
-const MAX_DAYS_AHEAD = 60;
+export const MAX_ONLINE_PARTY = 8;
+export const MAX_DAYS_AHEAD = 60;
 
 /** Aplica las reglas 1 a 4 de la sección 3 de SPEC.md. `today` es de París. */
 export function parseNewReservation(

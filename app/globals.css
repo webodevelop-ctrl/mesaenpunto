@@ -5,8 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
+  --font-heading: var(--font-bricolage);
+  --font-sans: var(--font-bricolage);
+  --font-display: var(--font-bricolage);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-mist: var(--mist);
+  --color-mist-strong: var(--mist-strong);
+  --color-primary-deep: var(--primary-deep);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,13 +54,19 @@
 }
 
 :root {
+  /* El azul es el único color de la marca. */
+  --ink: #0b0e1f;
+  --ink-soft: #4b5068;
+  --mist: #eff1f8;
+  --mist-strong: #e1e5f3;
+  --primary-deep: #0f1ec2;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: var(--ink);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: #1b2eff;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -64,8 +76,9 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* El borde de un campo necesita 3:1 sobre blanco. */
+  --input: oklch(0.64 0.02 275);
+  --ring: #1b2eff;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -125,5 +138,130 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+::selection {
+  background: var(--primary);
+  color: white;
+}
+
+html {
+  accent-color: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Al llegar por un enlace o con el teclado, la barra fija no tapa el destino,
+   y el campo Día se ve con toda la portada. */
+#booking-day {
+  scroll-margin-top: 100svh;
+}
+
+@media (max-width: 47.99rem) {
+  html:has([data-booking-dock]) {
+    scroll-padding-bottom: 8.5rem;
+  }
+}
+
+/* Letra de titulares: estrecha y con el corte óptico más grande. */
+.font-display {
+  font-variation-settings:
+    "opsz" 96,
+    "wdth" 82;
+  letter-spacing: -0.02em;
+}
+
+.hero-title {
+  font-size: min(17.5vw, 10.5svh);
+  line-height: 0.88;
+}
+
+@media (min-width: 48rem) {
+  .hero-title {
+    font-size: min(11vw, 19svh);
+  }
+
+  .hero-photo.hero-photo {
+    width: max(100%, min(125%, 195svh));
+    height: 100%;
+  }
+}
+
+/* Más grande que la pantalla: la vela y el letrero quedan libres del titular,
+   sin que la barra de reserva tape el letrero. */
+.hero-photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 104%;
+}
+
+/* Teléfonos bajos: el titular cae sobre la vela, y el letrero necesita aire. */
+@media (max-width: 47.99rem) and (max-height: 43.75rem) {
+  .hero-photo {
+    height: 100%;
+  }
+
+  .hero-dim {
+    background: color-mix(in srgb, var(--ink) 42%, transparent);
+  }
+
+  .booking-field {
+    height: 3.5rem;
+    padding-top: 1.375rem;
+  }
+}
+
+/* Aparición al bajar: ver components/home/reveal.tsx. */
+[data-reveal] {
+  transition:
+    opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    translate 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-reveal="hidden"][data-effect="rise"] {
+  opacity: 0;
+  translate: 0 2rem;
+}
+
+[data-effect="uncover"][data-reveal="shown"] {
+  clip-path: inset(0);
+}
+
+[data-effect="uncover"][data-reveal="hidden"] {
+  clip-path: inset(18% 0 0 0);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title {
+    animation: hero-title 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .hero-photo {
+    animation: hero-photo 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes hero-title {
+  from {
+    translate: 0 0.25em;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(-10% -10% -20% -10%);
+  }
+}
+
+@keyframes hero-photo {
+  from {
+    scale: 1.06;
   }
 }

@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T08:45:01.521Z",
+  "title": "Design System: MesaEnPunto",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Azul Intenso",
+        "canonical": "#1b2eff",
+        "tonalRamp": [
+          "oklch(0.15 0.102 266.2)",
+          "oklch(0.27 0.19 266.2)",
+          "oklch(0.38 0.248 266.2)",
+          "oklch(0.484 0.292 266.2)",
+          "oklch(0.6 0.219 266.2)",
+          "oklch(0.73 0.14 266.2)",
+          "oklch(0.85 0.073 266.2)",
+          "oklch(0.95 0.023 266.2)"
+        ]
+      },
+      "primary-deep": {
+        "role": "primary",
+        "displayName": "Azul Profundo",
+        "canonical": "#0f1ec2",
+        "tonalRamp": [
+          "oklch(0.15 0.084 265.9)",
+          "oklch(0.27 0.155 265.9)",
+          "oklch(0.38 0.203 265.9)",
+          "oklch(0.484 0.239 265.9)",
+          "oklch(0.6 0.179 265.9)",
+          "oklch(0.73 0.115 265.9)",
+          "oklch(0.85 0.06 265.9)",
+          "oklch(0.95 0.019 265.9)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Blanco Pleno",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.484 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.85 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#0b0e1f",
+        "tonalRamp": [
+          "oklch(0.15 0.013 274.4)",
+          "oklch(0.27 0.023 274.4)",
+          "oklch(0.38 0.031 274.4)",
+          "oklch(0.484 0.036 274.4)",
+          "oklch(0.6 0.027 274.4)",
+          "oklch(0.73 0.017 274.4)",
+          "oklch(0.85 0.009 274.4)",
+          "oklch(0.95 0.003 274.4)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Tinta Suave",
+        "canonical": "#4b5068",
+        "tonalRamp": [
+          "oklch(0.15 0.014 275.5)",
+          "oklch(0.27 0.026 275.5)",
+          "oklch(0.38 0.034 275.5)",
+          "oklch(0.484 0.04 275.5)",
+          "oklch(0.6 0.03 275.5)",
+          "oklch(0.73 0.019 275.5)",
+          "oklch(0.85 0.01 275.5)",
+          "oklch(0.95 0.003 275.5)"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Bruma",
+        "canonical": "#eff1f8",
+        "tonalRamp": [
+          "oklch(0.15 0.01 273.4)",
+          "oklch(0.27 0.019 273.4)",
+          "oklch(0.38 0.025 273.4)",
+          "oklch(0.484 0.03 273.4)",
+          "oklch(0.6 0.022 273.4)",
+          "oklch(0.73 0.014 273.4)",
+          "oklch(0.85 0.007 273.4)",
+          "oklch(0.95 0.002 273.4)"
+        ]
+      },
+      "mist-strong": {
+        "role": "neutral",
+        "displayName": "Bruma Firme",
+        "canonical": "#e1e5f3",
+        "tonalRamp": [
+          "oklch(0.15 0.014 273.2)",
+          "oklch(0.27 0.026 273.2)",
+          "oklch(0.38 0.034 273.2)",
+          "oklch(0.484 0.04 273.2)",
+          "oklch(0.6 0.03 273.2)",
+          "oklch(0.73 0.019 273.2)",
+          "oklch(0.85 0.01 273.2)",
+          "oklch(0.95 0.003 273.2)"
+        ]
+      },
+      "destructive": {
+        "role": "semantic",
+        "displayName": "Rojo de Error",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.15 0.086 27.3)",
+          "oklch(0.27 0.159 27.3)",
+          "oklch(0.38 0.208 27.3)",
+          "oklch(0.484 0.245 27.3)",
+          "oklch(0.6 0.184 27.3)",
+          "oklch(0.73 0.118 27.3)",
+          "oklch(0.85 0.061 27.3)",
+          "oklch(0.95 0.02 27.3)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Gris de Borde",
+        "canonical": "oklch(0.922 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.484 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.85 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titular de la portada."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de sección."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Partes del menú y, en otro tamaño, horarios."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Platos y precios."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descripciones y pie de página."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Botones de reserva y valores de los campos."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas dentro de los campos."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-reveal",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva de todas las apariciones."
+      },
+      {
+        "name": "reveal-rise",
+        "value": "opacity 700ms, translate 900ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Textos: suben 2rem al bajar la página, una vez."
+      },
+      {
+        "name": "reveal-uncover",
+        "value": "clip-path 1100ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Fotos en bloque: se descubren desde inset(18% 0 0 0)."
+      },
+      {
+        "name": "hero-title",
+        "value": "1s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "El titular se descubre al cargar."
+      },
+      {
+        "name": "hero-photo",
+        "value": "1.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "La foto de portada pasa de escala 1.06 a 1."
+      },
+      {
+        "name": "button-hover",
+        "value": "200ms",
+        "purpose": "Cambio de color del botón de reserva."
+      },
+      {
+        "name": "header-solid",
+        "value": "300ms",
+        "purpose": "Encabezado de transparente a blanco."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "short-phone",
+        "value": "(max-width: 47.99rem) and (max-height: 43.75rem)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón de reserva",
+      "kind": "button",
+      "refersTo": "button-reserve",
+      "description": "La acción principal, en la barra de reserva y en el cierre.",
+      "html": "<button class=\"ds-reserve\" type=\"button\">Reservar una mesa</button>",
+      "css": ".ds-reserve { font-family: 'Bricolage Grotesque', sans-serif; cursor: pointer; border: 0; border-radius: 10px; background: var(--primary, #1b2eff); color: #fff; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 64px; padding: 0 32px; font-size: 18px; } .ds-reserve:hover, .ds-reserve:active { background: var(--primary-deep, #0f1ec2); } .ds-reserve:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--primary, #1b2eff); }"
+    },
+    {
+      "name": "Botón de reserva, encabezado",
+      "kind": "button",
+      "refersTo": "button-reserve-header",
+      "description": "Versión de 48 px, en el encabezado desde 768 px.",
+      "html": "<button class=\"ds-reserve-header\" type=\"button\">Reservar una mesa</button>",
+      "css": ".ds-reserve-header { font-family: 'Bricolage Grotesque', sans-serif; cursor: pointer; border: 0; border-radius: 10px; background: var(--primary, #1b2eff); color: #fff; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 48px; padding: 0 24px; font-size: 16px; } .ds-reserve-header:hover, .ds-reserve-header:active { background: var(--primary-deep, #0f1ec2); } .ds-reserve-header:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--primary, #1b2eff); }"
+    },
+    {
+      "name": "Botón fijo del teléfono",
+      "kind": "button",
+      "refersTo": "button-reserve-mobile",
+      "description": "Barra blanca fija al pie, solo por debajo de 768 px.",
+      "html": "<div class=\"ds-mobile-bar\"><button class=\"ds-reserve-mobile\" type=\"button\">Reservar una mesa</button></div>",
+      "css": ".ds-mobile-bar { background: #fff; padding: 12px; } .ds-reserve-mobile { font-family: 'Bricolage Grotesque', sans-serif; cursor: pointer; border: 0; border-radius: 10px; background: var(--primary, #1b2eff); color: #fff; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); width: 100%; height: 56px; font-size: 18px; } .ds-reserve-mobile:hover, .ds-reserve-mobile:active { background: var(--primary-deep, #0f1ec2); } .ds-reserve-mobile:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--primary, #1b2eff); }"
+    },
+    {
+      "name": "Campo de reserva",
+      "kind": "input",
+      "refersTo": "booking-field",
+      "description": "Select nativo con la etiqueta dentro.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Horario</span><select class=\"ds-select\"><option>20:00</option></select><svg class=\"ds-chevron\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></label>",
+      "css": ".ds-field { font-family: 'Bricolage Grotesque', sans-serif; position: relative; display: block; border-radius: 10px; background: var(--mist, #eff1f8); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-field:hover { background: var(--mist-strong, #e1e5f3); } .ds-field-label { position: absolute; top: 10px; left: 16px; font-size: 14px; line-height: 20px; color: var(--ink-soft, #4b5068); pointer-events: none; } .ds-select { box-sizing: border-box; appearance: none; width: 100%; height: 64px; padding: 24px 36px 0 16px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 18px; font-weight: 600; color: var(--ink, #0b0e1f); cursor: pointer; outline: none; } .ds-select:focus-visible { box-shadow: 0 0 0 3px var(--primary, #1b2eff); } .ds-chevron { position: absolute; right: 12px; bottom: 14px; width: 20px; height: 20px; color: var(--primary, #1b2eff); pointer-events: none; }"
+    },
+    {
+      "name": "Barra de reserva",
+      "kind": "custom",
+      "refersTo": "booking-bar",
+      "description": "Personas, día, horario y botón, sobre la foto de portada.",
+      "html": "<form class=\"ds-booking\" aria-label=\"Reservar una mesa\"><label class=\"ds-field\"><span class=\"ds-field-label\">Personas</span><select class=\"ds-select\"><option>2 personas</option></select><svg class=\"ds-chevron\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></label><label class=\"ds-field\"><span class=\"ds-field-label\">Día</span><select class=\"ds-select\"><option>Hoy</option></select><svg class=\"ds-chevron\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></label><label class=\"ds-field\"><span class=\"ds-field-label\">Horario</span><select class=\"ds-select\"><option>20:00</option></select><svg class=\"ds-chevron\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></label><button class=\"ds-reserve\" type=\"button\">Reservar una mesa</button></form>",
+      "css": ".ds-booking { display: grid; grid-template-columns: 1.15fr 1.35fr 1fr auto; gap: 8px; padding: 8px; border-radius: 14px; background: #fff; } .ds-field { font-family: 'Bricolage Grotesque', sans-serif; position: relative; display: block; border-radius: 10px; background: var(--mist, #eff1f8); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-field:hover { background: var(--mist-strong, #e1e5f3); } .ds-field-label { position: absolute; top: 10px; left: 16px; font-size: 14px; line-height: 20px; color: var(--ink-soft, #4b5068); pointer-events: none; } .ds-select { box-sizing: border-box; appearance: none; width: 100%; height: 64px; padding: 24px 36px 0 16px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 18px; font-weight: 600; color: var(--ink, #0b0e1f); cursor: pointer; outline: none; } .ds-select:focus-visible { box-shadow: 0 0 0 3px var(--primary, #1b2eff); } .ds-chevron { position: absolute; right: 12px; bottom: 14px; width: 20px; height: 20px; color: var(--primary, #1b2eff); pointer-events: none; } .ds-reserve { font-family: 'Bricolage Grotesque', sans-serif; cursor: pointer; border: 0; border-radius: 10px; background: var(--primary, #1b2eff); color: #fff; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 64px; padding: 0 32px; font-size: 18px; } .ds-reserve:hover, .ds-reserve:active { background: var(--primary-deep, #0f1ec2); } .ds-reserve:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--primary, #1b2eff); }"
+    },
+    {
+      "name": "Encabezado",
+      "kind": "nav",
+      "refersTo": "header-solid",
+      "description": "Estado opaco, después de bajar 16 px.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#top\">Chez Lina</a><nav class=\"ds-nav\" aria-label=\"Principal\"><a class=\"ds-link\" href=\"#menu\">Menú</a><a class=\"ds-link\" href=\"#visit\">Horarios y dirección</a></nav><button class=\"ds-reserve-header\" type=\"button\">Reservar una mesa</button></header>",
+      "css": ".ds-header { font-family: 'Bricolage Grotesque', sans-serif; display: flex; align-items: center; gap: 32px; height: 80px; padding: 0 32px; background: #fff; color: var(--ink, #0b0e1f); } .ds-brand { font-variation-settings: 'opsz' 96, 'wdth' 82; letter-spacing: -0.02em; font-weight: 800; font-size: 30px; color: inherit; text-decoration: none; border-radius: 6px; outline: none; } .ds-nav { display: flex; gap: 32px; margin-left: auto; font-weight: 500; } .ds-link { color: inherit; text-decoration: none; text-underline-offset: 0.35em; border-radius: 6px; outline: none; } .ds-link:hover, .ds-link:active { text-decoration: underline; } .ds-brand:focus-visible, .ds-link:focus-visible { box-shadow: 0 0 0 3px currentColor; } .ds-reserve-header { font-family: 'Bricolage Grotesque', sans-serif; cursor: pointer; border: 0; border-radius: 10px; background: var(--primary, #1b2eff); color: #fff; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 48px; padding: 0 24px; font-size: 16px; } .ds-reserve-header:hover, .ds-reserve-header:active { background: var(--primary-deep, #0f1ec2); } .ds-reserve-header:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--primary, #1b2eff); }"
+    },
+    {
+      "name": "Lista del menú",
+      "kind": "custom",
+      "description": "Platos y precios, separados solo por espacio.",
+      "html": "<div class=\"ds-menu\"><h3 class=\"ds-menu-title\">Entradas</h3><ul class=\"ds-menu-list\"><li class=\"ds-dish\"><div><h4 class=\"ds-dish-name\">Sopa de cebolla gratinada</h4><p class=\"ds-dish-text\">Caldo de res, pan tostado y queso comté</p></div><p class=\"ds-price\">11 €</p></li><li class=\"ds-dish\"><div><h4 class=\"ds-dish-name\">Huevos con mayonesa</h4><p class=\"ds-dish-text\">Huevos de campo, mayonesa de la casa y cebollín</p></div><p class=\"ds-price\">8 €</p></li></ul></div>",
+      "css": ".ds-menu { font-family: 'Bricolage Grotesque', sans-serif; color: var(--ink, #0b0e1f); } .ds-menu-title { font-variation-settings: 'opsz' 96, 'wdth' 82; letter-spacing: -0.02em; font-weight: 800; margin: 0; font-size: 48px; line-height: 1; color: var(--primary, #1b2eff); } .ds-menu-list { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 32px; } .ds-dish { display: flex; justify-content: space-between; gap: 24px; } .ds-dish-name, .ds-price { margin: 0; font-size: 24px; line-height: 1.375; font-weight: 600; } .ds-price { white-space: nowrap; font-variant-numeric: tabular-nums; } .ds-dish-text { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-soft, #4b5068); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La mesa ya está puesta",
+    "overview": "La reserva es la portada. Una mesa de noche ocupa toda la pantalla, el titular blanco la cruza en letra enorme y los tres datos de la reserva esperan al pie, listos para enviar. Las fotos ponen la oscuridad y la calidez; la interfaz pone blanco pleno, tinta casi negra y un azul eléctrico que no se confunde con nada de la foto.\n\nEl carácter viene de la escala y del peso, no del adorno. Una sola familia, estrecha y muy pesada en los titulares, tranquila en el texto. Las superficies son planas y los bloques se separan por color y por espacio. En la página de inicio no hay marcos, líneas divisorias, sombras, degradados ni efecto de vidrio; tampoco nada retro.\n\nEl sistema nace de la página de inicio. `/login` y `/dashboard` usan los componentes de shadcn/ui, que heredan la tipografía y el azul por los tokens globales, pero conservan sus bordes y sus tamaños compactos.",
+    "keyCharacteristics": [
+      "Fotos nocturnas a sangre o en bloques grandes.",
+      "Titulares blancos o de tinta, estrechos, de peso 800.",
+      "Un solo azul intenso, en acciones y en regiones enteras.",
+      "Superficies planas, sin sombra.",
+      "\"Reservar una mesa\" siempre a mano, con el mismo texto en todas partes.",
+      "Movimiento suave, una sola vez por elemento."
+    ],
+    "rules": [
+      {
+        "name": "The Un Solo Azul Rule",
+        "body": "El azul es el único color de marca. No se agrega un segundo acento: si algo necesita más presencia, crece o pasa a ocupar una región entera.",
+        "section": "colors"
+      },
+      {
+        "name": "The Velo Plano Rule",
+        "body": "El texto sobre una foto se apoya en un velo uniforme de tinta, nunca en un degradado: 15 % en la portada, 42 % en la portada de teléfonos bajos y 45 % en el cierre. La opacidad se elige según la foto y el contraste AA.",
+        "section": "colors"
+      },
+      {
+        "name": "The Una Familia Rule",
+        "body": "Todo es Bricolage Grotesque. El contraste sale del ancho, del peso y del tamaño, nunca de una segunda tipografía.",
+        "section": "typography"
+      },
+      {
+        "name": "The Cifras Alineadas Rule",
+        "body": "Precios, horarios y teléfono usan cifras tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "The Todo Plano Rule",
+        "body": "Una superficie se distingue por su color o por el espacio que la rodea. Sin sombra, sin desenfoque de fondo, sin borde decorativo.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do mantener \"Reservar una mesa\" a la vista: en el encabezado desde 768 px y en la barra fija de abajo en el teléfono.",
+      "Do usar #1b2eff para la acción principal y, cuando una sección pida peso, para la región entera.",
+      "Do escribir los titulares con `font-display`, en peso 700 u 800 e interlineado de 0.88 a 1.05.",
+      "Do separar los bloques con espacio y color.",
+      "Do aclarar que las fotos son de ambiente y no muestran el restaurante.",
+      "Do dejar visible el contenido sin JavaScript y con movimiento reducido."
+    ],
+    "donts": [
+      "Don't usar degradados, efecto de vidrio, marcos ni sombras.",
+      "Don't agregar un segundo color de marca ni una segunda tipografía.",
+      "Don't caer en lo retro: nada de letra caligráfica en la interfaz ni adornos de bistró antiguo. El letrero \"Reserved\" pertenece a la foto.",
+      "Don't tapar con texto o con la barra el motivo principal de la foto de portada.",
+      "Don't repetir la animación de un elemento cada vez que vuelve a la vista."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "15482c791762d5c1970f8547f24c2b99be69ed7d517f3940dcd90053d3fb78bb"
+  }
+}

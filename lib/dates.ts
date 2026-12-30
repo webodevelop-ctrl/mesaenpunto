@@ -7,6 +7,18 @@ export function todayInParis(now = new Date()): string {
   return parisDay.format(now);
 }
 
+const parisTime = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Paris",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Hora de París, `HH:MM`: se compara bien como texto con un horario. */
+export function timeInParis(now = new Date()): string {
+  return parisTime.format(now);
+}
+
 export function isValidDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) {
     return false;

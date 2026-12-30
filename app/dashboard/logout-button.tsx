@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,13 +27,24 @@ export function LogoutButton() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p role="alert" className="text-sm text-destructive empty:hidden">
+    <div className="relative">
+      <Button
+        variant="ghost"
+        size="touch"
+        className="px-3"
+        data-leaves-page
+        disabled={pending}
+        onClick={handleClick}
+      >
+        <LogOut aria-hidden className="size-5 lg:size-4" />
+        <span className="max-md:sr-only">Cerrar sesión</span>
+      </Button>
+      <p
+        role="alert"
+        className="absolute top-full right-0 mt-2 w-60 rounded-lg border bg-white p-3 text-sm text-destructive empty:hidden"
+      >
         {failed && "No pudimos cerrar la sesión. Inténtalo de nuevo."}
       </p>
-      <Button variant="outline" disabled={pending} onClick={handleClick}>
-        Cerrar sesión
-      </Button>
     </div>
   );
 }
