@@ -1,0 +1,13 @@
+{
+  "image": "mesaenpunto:staging",
+  "container": "mesaenpunto-staging",
+  "port": 3001,
+  "databaseHost": "host.docker.internal",
+  "env": {
+    "TZ": "Europe/Paris",
+    "SITE_URL": "http://localhost:3001",
+    "SMTP_HOST": "host.docker.internal",
+    "SMTP_PORT": "1025",
+    "MAIL_FROM": "Chez Lina <reservas@example.com>"
+  }
+}

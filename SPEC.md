@@ -185,6 +185,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 
 | Método y ruta | Acceso | Función |
 |---|---|---|
+| `GET /api/health` | Público | Estado del servicio: `200` si la app y la base de datos responden; `503` si la base falla o tarda más de 3 segundos |
 | `POST /api/auth` | Público | Iniciar sesión |
 | `DELETE /api/auth` | Personal | Cerrar sesión |
 | `GET /api/users` | Personal | Ver las cuentas |
@@ -207,7 +208,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 | `GET /api/reservations/token/:token` | Enlace | Ver la reserva |
 | `POST /api/reservations/token/:token/cancel` | Enlace | Cancelarla |
 
-Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión o credenciales incorrectas, `404` no encontrado, `409` sin lugares, cambio de estado no permitido, correo ya registrado, horario que ya existe o intento de eliminar la propia cuenta, `429` límite alcanzado.
+Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión o credenciales incorrectas, `404` no encontrado, `409` sin lugares, cambio de estado no permitido, correo ya registrado, horario que ya existe o intento de eliminar la propia cuenta, `429` límite alcanzado, `503` servicio no disponible.
 
 ## 8. Seguridad, privacidad y accesibilidad
 
