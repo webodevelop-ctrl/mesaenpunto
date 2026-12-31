@@ -1,0 +1,22 @@
+# Secretos: nunca entran en la imagen
+.env
+.env.*
+
+.git
+.github
+.claude
+.impeccable
+.playwright-mcp
+.next
+node_modules
+coverage
+test-results
+playwright-report
+blob-report
+e2e
+*.log
+*.tsbuildinfo
+.DS_Store
+Dockerfile
+.dockerignore
+deploy.*.json
