@@ -12,8 +12,8 @@ const ana = {
 
 test("escribe una fila por reserva, con el correo vacío si falta", () => {
   expect(reservationsToCsv([ana, { ...ana, email: null }])).toBe(
-    `${HEADER}20:00,4,Ana Núñez,ana@example.com,+33 1 99 00 00 01\r\n` +
-      "20:00,4,Ana Núñez,,+33 1 99 00 00 01\r\n",
+    `${HEADER}20:00,4,Ana Núñez,ana@example.com,'+33 1 99 00 00 01\r\n` +
+      "20:00,4,Ana Núñez,,'+33 1 99 00 00 01\r\n",
   );
 });
 
@@ -26,6 +26,11 @@ test.each([
   ['Ana "Nita"', '"Ana ""Nita"""'],
   ["Ana\nNúñez", '"Ana\nNúñez"'],
   ["=1+1", "'=1+1"],
+  ["Ana;=1+1;", "Ana;'=1+1;"],
+  ["Ana; +1", "Ana;' +1"],
+  ['Ana;"=1+1', `"Ana;'""=1+1"`],
+  ["Ana\n\n=1+1", `"Ana\n\n'=1+1"`],
+  ["Ana-Eva", "Ana-Eva"],
   ["@SUM(A1,A2)", `"'@SUM(A1,A2)"`],
 ])("protege el nombre %j", (name, expected) => {
   expect(reservationsToCsv([{ ...ana, name }])).toContain(`,4,${expected},ana`);
@@ -36,3 +41,10 @@ test("protege un correo que parece una fórmula", () => {
     ",'=a@example.com,",
   );
 });
+
+test.each(["0199000001", "+33199000001", "+33-1-99-00-00-01"])(
+  "exporta el teléfono %j como texto",
+  (phone) => {
+    expect(reservationsToCsv([{ ...ana, phone }])).toContain(`,'${phone}\r\n`);
+  },
+);

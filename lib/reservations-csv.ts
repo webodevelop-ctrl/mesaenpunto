@@ -12,11 +12,15 @@ const quote = (value: string) =>
 
 /**
  * El nombre y el correo los escribe el público: un apóstrofo delante evita que
- * una hoja de cálculo los ejecute como fórmula. El teléfono no lo necesita: solo
- * admite cifras y signos, y así conserva su "+".
+ * una hoja de cálculo los ejecute como fórmula. También dentro del valor: con
+ * configuración francesa o española, Excel separa las celdas por ";", sin
+ * respetar las comillas de un archivo separado por comas.
  */
 const asText = (value: string) =>
-  /^\s*[=+\-@]/.test(value) ? `'${value}` : value;
+  value.replace(/(^|[;\t\r\n])(?=(?:[^\S\t\r\n]|")*[=+\-@])/g, "$1'");
+
+/** Siempre como texto: un número perdería el 0 inicial o el "+". */
+const phoneAsText = (phone: string) => `'${phone}`;
 
 export function reservationsToCsv(reservations: CsvReservation[]): string {
   const rows = reservations.map((item) => [
@@ -24,7 +28,7 @@ export function reservationsToCsv(reservations: CsvReservation[]): string {
     String(item.partySize),
     asText(item.name),
     asText(item.email ?? ""),
-    item.phone,
+    phoneAsText(item.phone),
   ]);
   // Con la marca BOM, Excel reconoce UTF-8 y muestra bien los acentos.
   return (
