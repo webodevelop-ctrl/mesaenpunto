@@ -1,0 +1,212 @@
+# Todo MesaEnPunto en AWS, en un solo stack. Lo despliega y lo destruye GitHub
+# Actions. ECS Express Mode crea aparte el balanceador, el certificado y sus
+# grupos de seguridad, y los elimina con el servicio.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: MesaEnPunto - ECS Express Mode and Aurora PostgreSQL Serverless v2
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Dos subredes publicas, en zonas distintas
+  DbPassword:
+    Type: String
+    NoEcho: true
+    # Va dentro de una URL: sin caracteres especiales.
+    AllowedPattern: "[A-Za-z0-9]{32,64}"
+  SessionSecret:
+    Type: String
+    NoEcho: true
+    AllowedPattern: "[A-Za-z0-9]{32,64}"
+  ImageTag:
+    Type: String
+    Default: ""
+    Description: Vacio en la primera pasada, cuando el repositorio aun no tiene imagen
+  SiteUrl:
+    Type: String
+    Default: ""
+    Description: Vacio hasta que AWS asigna la direccion
+
+Conditions:
+  HasImage: !Not [!Equals [!Ref ImageTag, ""]]
+  HasSiteUrl: !Not [!Equals [!Ref SiteUrl, ""]]
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: mesaenpunto
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules":[{"rulePriority":1,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":3},"action":{"type":"expire"}}]}
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /mesaenpunto/app
+      # Los correos quedan aquí, con datos personales: se conservan poco.
+      RetentionInDays: 7
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MesaEnPunto app, sin entradas propias
+      VpcId: !Ref VpcId
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MesaEnPunto database, solo desde la app
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: mesaenpunto
+      DBSubnetGroupDescription: MesaEnPunto
+      SubnetIds: !Ref SubnetIds
+
+  DbCluster:
+    Type: AWS::RDS::DBCluster
+    # Destruir borra también los datos, sin copia final.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBClusterIdentifier: mesaenpunto
+      Engine: aurora-postgresql
+      EngineVersion: "18.7"
+      DatabaseName: mesaenpunto
+      MasterUsername: mesaenpunto
+      MasterUserPassword: !Ref DbPassword
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VpcSecurityGroupIds: [!Ref DbSecurityGroup]
+      StorageEncrypted: true
+      BackupRetentionPeriod: 1
+      ServerlessV2ScalingConfiguration:
+        # Con 0, la base se pausa tras 5 minutos sin conexiones.
+        MinCapacity: 0
+        MaxCapacity: 1
+        SecondsUntilAutoPause: 300
+
+  DbInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: mesaenpunto-1
+      DBClusterIdentifier: !Ref DbCluster
+      DBInstanceClass: db.serverless
+      Engine: aurora-postgresql
+      PubliclyAccessible: false
+
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: mesaenpunto/app
+      # La imagen no incluye la autoridad de RDS: la conexión se cifra, sin
+      # verificar el certificado, y no sale de la red privada.
+      SecretString: !Sub >-
+        {"DATABASE_URL":"postgresql://mesaenpunto:${DbPassword}@${DbCluster.Endpoint.Address}:5432/mesaenpunto?sslmode=no-verify","SESSION_SECRET":"${SessionSecret}"}
+
+  # Da acceso al rol desde el secreto: el usuario de GitHub no necesita permiso
+  # para escribir políticas en los roles.
+  AppSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref AppSecret
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !GetAtt ExecutionRole.Arn }
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mesaenpunto-execution
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  InfrastructureRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mesaenpunto-infrastructure
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: mesaenpunto
+      CapacityProviders: [FARGATE]
+
+  Service:
+    Type: AWS::ECS::ExpressGatewayService
+    Condition: HasImage
+    DependsOn: [DbInstance, AppSecretPolicy]
+    Properties:
+      ServiceName: mesaenpunto
+      Cluster: !Ref Cluster
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      InfrastructureRoleArn: !GetAtt InfrastructureRole.Arn
+      Cpu: "256"
+      Memory: "512"
+      # `/` no consulta la base; `/api/health` la mantendría despierta.
+      HealthCheckPath: /
+      NetworkConfiguration:
+        Subnets: !Ref SubnetIds
+        SecurityGroups: [!Ref AppSecurityGroup]
+      ScalingTarget:
+        MinTaskCount: 1
+        # Los límites por IP viven en la memoria del proceso: una sola copia.
+        MaxTaskCount: 1
+      PrimaryContainer:
+        Image: !Sub "${Repository.RepositoryUri}:${ImageTag}"
+        ContainerPort: 3000
+        Command:
+          - sh
+          - -c
+          - node scripts/migrate.ts && node scripts/seed-if-empty.ts && exec node server.js
+        AwsLogsConfiguration:
+          LogGroup: !Ref LogGroup
+          LogStreamPrefix: app
+        Environment:
+          - { Name: TZ, Value: Europe/Paris }
+          # Sin variables SMTP, los correos se escriben en el log.
+          - !If
+            - HasSiteUrl
+            - { Name: SITE_URL, Value: !Ref SiteUrl }
+            - !Ref AWS::NoValue
+        Secrets:
+          - Name: DATABASE_URL
+            ValueFrom: !Sub "${AppSecret}:DATABASE_URL::"
+          - Name: SESSION_SECRET
+            ValueFrom: !Sub "${AppSecret}:SESSION_SECRET::"
+
+Outputs:
+  RepositoryUri:
+    Value: !GetAtt Repository.RepositoryUri
+  Endpoint:
+    Condition: HasImage
+    Value: !GetAtt Service.Endpoint

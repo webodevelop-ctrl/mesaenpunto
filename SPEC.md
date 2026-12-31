@@ -150,7 +150,7 @@ Si el horario se llena mientras completa el formulario, ve un mensaje claro y lo
 - **Pruebas:** Vitest y Playwright.
 - **Entorno:** Docker Compose para la aplicación, PostgreSQL y Mailpit.
 - **CI:** GitHub Actions con lint, tipos, pruebas y build en cada push.
-- **AWS:** etapa posterior, con su propia definición de servicios y costos.
+- **AWS:** ECS Express Mode y Aurora PostgreSQL Serverless v2, en un solo stack (ver "Puesta en línea").
 
 ### Modelo de datos
 
@@ -173,6 +173,17 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 - Diez reservas en los próximos dos días de atención, hoy incluido, en línea y por teléfono, con distintos estados. Respetan las reglas de la sección 3. El primer día tiene las 12:30 llenas y 6 lugares reservados a las 20:00.
 - Usa direcciones `@example.com` y no envía correos.
 - Cada ejecución restablece todo: **borra todas las reservas**, también las que no son de demo, y vuelve los cupos a 10. No duplica datos. Solo corre si `DATABASE_URL` apunta a una base local (`localhost`, `127.0.0.1`, `::1` o un socket) y se niega si `NODE_ENV` es `production` **[S]**.
+
+### Puesta en línea (AWS)
+
+- **Stack:** `infra/stack.yml`, en `eu-north-1`. ECS Express Mode (una copia, 0,25 vCPU y 0,5 GB) da la dirección HTTPS; Aurora va de 0 a 1 ACU y se pausa tras 5 minutos sin conexiones.
+- **Workflows, a mano:** **Desplegar** construye la imagen de `main` y actualiza el stack. **Destruir** pide confirmación y borra todo, también los datos, sin copia.
+- **Al iniciar el servicio:** se aplican las migraciones y, solo si no hay cuentas ni reservas, se cargan los datos de demo (`scripts/seed-if-empty.ts`). Nunca borra datos existentes.
+- **Es una demo pública:** la cuenta de demo y su contraseña están en el repositorio. Antes de recibir clientes reales hay que quitar esa carga, eliminar la cuenta y configurar el SMTP.
+- **Correos:** sin SMTP, quedan en el log `/mesaenpunto/app` durante 7 días.
+- **Salud:** el balanceador revisa `/`, que no consulta la base. `/api/health` la despierta: puede responder `503` hasta que termina de iniciar.
+- **Secretos:** en GitHub, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `DB_PASSWORD` y `SESSION_SECRET`. El usuario IAM `mesaenpunto-github` tiene solo los permisos de `infra/github-policy.json`.
+- **Costo estimado:** 39 USD al mes fijos, más 0,07 USD por hora con la base despierta. `/dashboard` abierto la mantiene despierta.
 
 ### Decisiones técnicas
 
@@ -316,4 +327,5 @@ Menú de ejemplo, para que lo corrijas. Vive en un archivo del código y no se e
 
 11. Cuánto tiempo se conservan los datos personales y el aviso de privacidad completo (RGPD).
 12. Proxy inverso que agregue la IP del cliente: los límites por IP dependen de él (sección 8). Con varios servidores, hay que llevarlos a un lugar compartido.
-13. Dominio, dirección remitente de los correos y servicios de AWS.
+13. Dominio y dirección remitente de los correos.
+14. Script para crear la primera cuenta real (sección 5.1): todavía no existe.

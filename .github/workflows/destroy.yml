@@ -1,0 +1,46 @@
+name: Destruir
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Borra el sitio y TODOS los datos, sin copia. Escribe DESTRUIR"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_PAGER: ""
+  STACK: mesaenpunto
+
+jobs:
+  destroy:
+    if: inputs.confirm == 'DESTRUIR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Borrar el stack
+        run: |
+          aws cloudformation delete-stack --stack-name "$STACK"
+          aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+
+      - name: Comprobar que no quede un balanceador de Express Mode
+        run: |
+          for _ in $(seq 20); do
+            left=$(aws elbv2 describe-load-balancers \
+              --query "LoadBalancers[?starts_with(LoadBalancerName, 'ecs-express')].LoadBalancerName" \
+              --output text)
+            if [ -z "$left" ]; then echo "No queda nada."; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Sigue activo, y se cobra: $left"
+          exit 1

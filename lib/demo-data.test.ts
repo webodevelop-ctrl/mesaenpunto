@@ -5,6 +5,7 @@ import {
   DEMO_USER,
   nextOpenDays,
   resetDemoData,
+  seedIfEmpty,
 } from "./demo-data";
 import { verifyPassword } from "./password";
 import { parseNewReservation } from "./reservation-input";
@@ -80,6 +81,28 @@ test("restablece la cuenta, los cupos y las reservas, en ese orden", async () =>
   expect(cleanup).toEqual(["DELETE FROM reservations"]);
   expect(inserts).toHaveLength(10);
   for (const [sql] of inserts) expect(sql).toContain("INTO reservations");
+});
+
+describe("seedIfEmpty", () => {
+  const run = async (empty: boolean) => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ empty }] });
+    const seeded = await seedIfEmpty({ query }, "2027-01-05");
+    return { seeded, statements: query.mock.calls.map(([sql]) => sql) };
+  };
+
+  test("carga los datos si la base está vacía, después del bloqueo", async () => {
+    const { seeded, statements } = await run(true);
+    expect(seeded).toBe(true);
+    expect(statements[0]).toContain("pg_advisory_xact_lock");
+    expect(statements[2]).toContain("INSERT INTO users");
+  });
+
+  test("no escribe ni borra nada si ya hay datos", async () => {
+    const { seeded, statements } = await run(false);
+    expect(seeded).toBe(false);
+    expect(statements).toHaveLength(2);
+    expect(statements.join()).not.toMatch(/INSERT|DELETE|UPDATE/);
+  });
 });
 
 describe("assertLocalDatabase", () => {

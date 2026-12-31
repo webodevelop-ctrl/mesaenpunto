@@ -5,7 +5,7 @@ import type { NewReservation, Status } from "./reservation-input.ts";
 import { createReference } from "./reservations.ts";
 import { DINNER_TIMES, LUNCH_TIMES, WEEKDAYS } from "./schedule.ts";
 
-// Solo para probar en local: es más corta que el mínimo de las cuentas reales.
+// Pública y más corta que el mínimo de las cuentas reales: solo para la demo.
 export const DEMO_USER = {
   name: "Demo",
   email: "demo@example.com",
@@ -197,4 +197,25 @@ export async function resetDemoData(
     );
   }
   return reservations;
+}
+
+/**
+ * Carga los datos de demo solo si no hay cuentas ni reservas; si hay alguna, no
+ * cambia nada. Los horarios no cuentan: los carga una migración.
+ */
+export async function seedIfEmpty(
+  client: Pick<PoolClient, "query">,
+  today: string,
+): Promise<boolean> {
+  // En un despliegue pueden iniciarse dos copias a la vez: la segunda espera.
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtext('mesaenpunto:demo-data'))",
+  );
+  const { rows } = await client.query<{ empty: boolean }>(
+    `SELECT NOT EXISTS (SELECT FROM users)
+        AND NOT EXISTS (SELECT FROM reservations) AS empty`,
+  );
+  if (!rows[0].empty) return false;
+  await resetDemoData(client, today);
+  return true;
 }

@@ -1,0 +1,116 @@
+name: Desplegar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca a la vez que otro despliegue o que Destruir.
+concurrency:
+  group: aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_PAGER: ""
+  STACK: mesaenpunto
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Preparar
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$account"
+          vpc=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true \
+            --query 'Vpcs[0].VpcId' --output text)
+          subnets=$(aws ec2 describe-subnets \
+            --filters Name=vpc-id,Values="$vpc" Name=default-for-az,Values=true \
+            --query 'sort_by(Subnets, &AvailabilityZone)[:2].SubnetId' --output text | tr '\t' ',')
+          echo "VPC=$vpc" >> "$GITHUB_ENV"
+          echo "SUBNETS=$subnets" >> "$GITHUB_ENV"
+
+          cat > "$RUNNER_TEMP/aws.sh" <<'SH'
+          output() {
+            aws cloudformation describe-stacks --stack-name "$STACK" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          site_url() {
+            local endpoint
+            endpoint=$(output Endpoint)
+            [ -z "$endpoint" ] || echo "https://${endpoint#https://}" | sed 's:/*$::'
+          }
+          # deploy_stack <etiqueta de la imagen> <dirección del sitio>
+          deploy_stack() {
+            aws cloudformation deploy --stack-name "$STACK" \
+              --template-file infra/stack.yml --capabilities CAPABILITY_NAMED_IAM \
+              --no-fail-on-empty-changeset --tags project=mesaenpunto \
+              --parameter-overrides VpcId="$VPC" SubnetIds="$SUBNETS" \
+              DbPassword="$DB_PASSWORD" SessionSecret="$SESSION_SECRET" \
+              ImageTag="$1" SiteUrl="$2" && return
+            aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 60 \
+              --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" \
+              --output text
+            return 1
+          }
+          SH
+
+      - name: Crear la base y el repositorio de imágenes, la primera vez
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          . "$RUNNER_TEMP/aws.sh"
+          status=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
+          echo "Estado del stack: $status"
+          # Una primera creación fallida no se puede actualizar: se borra.
+          if [ "$status" = ROLLBACK_COMPLETE ]; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+            status=NONE
+          fi
+          if [ "$status" = NONE ]; then deploy_stack "" ""; fi
+
+      - name: Construir y subir la imagen
+        run: |
+          . "$RUNNER_TEMP/aws.sh"
+          repository=$(output RepositoryUri)
+          aws ecr get-login-password |
+            docker login --username AWS --password-stdin "${repository%%/*}"
+          docker build --provenance=false -t "$repository:$GITHUB_SHA" .
+          docker push "$repository:$GITHUB_SHA"
+
+      - name: Desplegar el servicio
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          . "$RUNNER_TEMP/aws.sh"
+          previous=$(site_url)
+          deploy_stack "$GITHUB_SHA" "$previous"
+          url=$(site_url)
+          # La primera vez, AWS asigna la dirección al crear el servicio.
+          if [ "$url" != "$previous" ]; then deploy_stack "$GITHUB_SHA" "$url"; fi
+          echo "URL=$url" >> "$GITHUB_ENV"
+
+      - name: Comprobar /api/health
+        run: |
+          # La base puede estar en pausa: se despierta con el primer intento.
+          for _ in $(seq 20); do
+            if curl -fsS --max-time 20 "$URL/api/health"; then
+              echo "Sitio: $URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

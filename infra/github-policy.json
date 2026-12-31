@@ -1,0 +1,120 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Read",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ValidateTemplate",
+        "ec2:Describe*",
+        "ecr:GetAuthorizationToken",
+        "ecs:Describe*",
+        "ecs:List*",
+        "elasticloadbalancing:Describe*",
+        "logs:Describe*",
+        "rds:Describe*",
+        "secretsmanager:ListSecrets"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "Stack",
+      "Effect": "Allow",
+      "Action": "cloudformation:*",
+      "Resource": "arn:aws:cloudformation:eu-north-1:*:stack/mesaenpunto/*"
+    },
+    {
+      "Sid": "NamedResources",
+      "Effect": "Allow",
+      "Action": ["ecr:*", "ecs:*", "logs:*", "rds:*", "secretsmanager:*"],
+      "Resource": [
+        "arn:aws:ecr:eu-north-1:*:repository/mesaenpunto",
+        "arn:aws:ecs:eu-north-1:*:cluster/mesaenpunto",
+        "arn:aws:ecs:eu-north-1:*:service/mesaenpunto/*",
+        "arn:aws:ecs:eu-north-1:*:task-definition/mesaenpunto*",
+        "arn:aws:logs:eu-north-1:*:log-group:/mesaenpunto/*",
+        "arn:aws:rds:eu-north-1:*:cluster:mesaenpunto",
+        "arn:aws:rds:eu-north-1:*:db:mesaenpunto-1",
+        "arn:aws:rds:eu-north-1:*:subgrp:mesaenpunto",
+        "arn:aws:secretsmanager:eu-north-1:*:secret:mesaenpunto/*"
+      ]
+    },
+    {
+      "Sid": "DefaultDatabaseGroups",
+      "Effect": "Allow",
+      "Action": ["rds:CreateDBCluster", "rds:CreateDBInstance"],
+      "Resource": [
+        "arn:aws:rds:eu-north-1:*:cluster-pg:default.*",
+        "arn:aws:rds:eu-north-1:*:pg:default.*",
+        "arn:aws:rds:eu-north-1:*:og:default:*"
+      ]
+    },
+    {
+      "Sid": "TaskDefinitionsHaveNoResourceScope",
+      "Effect": "Allow",
+      "Action": ["ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition"],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "eu-north-1" } }
+    },
+    {
+      "Sid": "SecurityGroups",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroup*",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateTags",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteTags",
+        "ec2:RevokeSecurityGroup*"
+      ],
+      "Resource": [
+        "arn:aws:ec2:eu-north-1:*:security-group/*",
+        "arn:aws:ec2:eu-north-1:*:security-group-rule/*",
+        "arn:aws:ec2:eu-north-1:*:vpc/*"
+      ]
+    },
+    {
+      "Sid": "Roles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:TagRole",
+        "iam:UntagRole"
+      ],
+      "Resource": "arn:aws:iam::*:role/mesaenpunto-*"
+    },
+    {
+      "Sid": "OnlyTheTwoManagedPolicies",
+      "Effect": "Allow",
+      "Action": ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+      "Resource": "arn:aws:iam::*:role/mesaenpunto-*",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+            "arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "PassRolesToEcs",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::*:role/mesaenpunto-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": [
+            "ecs.amazonaws.com",
+            "ecs-tasks.amazonaws.com"
+          ]
+        }
+      }
+    }
+  ]
+}
