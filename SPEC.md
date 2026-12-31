@@ -21,7 +21,6 @@ Los puntos marcados con **[S]** son supuestos míos, no decisiones tuyas. Están
 - Cierre de fechas puntuales, como feriados o vacaciones (ver sección 11).
 - Roles o permisos distintos entre el personal.
 - Recordatorios por correo o SMS.
-- Límite de solicitudes o de intentos, por ahora.
 
 **Idioma:** el sitio y los correos, solo en español. El código, los nombres de archivos, las tablas y las rutas de la API, en inglés.
 
@@ -40,7 +39,7 @@ Los puntos marcados con **[S]** son supuestos míos, no decisiones tuyas. Están
 
 ## 3. Reglas de reserva
 
-Las mismas reglas valen para las reservas en línea y por teléfono, y se validan siempre en el servidor.
+Las mismas reglas valen para las reservas en línea y por teléfono, salvo donde se indica, y se validan siempre en el servidor.
 
 1. **Personas:** de 1 a 8 en línea. Para más de 8, el sitio invita a llamar, y el personal registra el grupo por teléfono si el horario tiene lugares.
 2. **Fecha:** desde hoy hasta hoy + 60 días, ambos incluidos. "Hoy" es la fecha actual en París.
@@ -51,6 +50,8 @@ Las mismas reglas valen para las reservas en línea y por teléfono, y se valida
 7. **Lugares libres:** cupo menos la suma de personas de las reservas no canceladas. Nunca se muestra un número negativo.
 8. **Sin excepciones:** si no hay lugares suficientes, la reserva se rechaza, también para el personal.
 9. **Sin sobreventa:** dos reservas simultáneas nunca pueden superar el cupo.
+10. **Máximo por correo, solo en línea:** 3 reservas próximas (`booked`, desde hoy) por dirección de correo. Una cancelada libera su lugar en la cuenta.
+11. **Máximo por conexión, solo en línea:** 10 reservas guardadas por hora por dirección IP. Los rechazos no cuentan.
 
 ### Estados
 
@@ -171,7 +172,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 - Los 40 horarios, con cupo 10.
 - Diez reservas en los próximos dos días de atención, hoy incluido, en línea y por teléfono, con distintos estados. Respetan las reglas de la sección 3. El primer día tiene las 12:30 llenas y 6 lugares reservados a las 20:00.
 - Usa direcciones `@example.com` y no envía correos.
-- Cada ejecución restablece todo: **borra todas las reservas**, también las que no son de demo, y vuelve los cupos a 10. No duplica datos y se niega a correr en producción **[S]**.
+- Cada ejecución restablece todo: **borra todas las reservas**, también las que no son de demo, y vuelve los cupos a 10. No duplica datos. Solo corre si `DATABASE_URL` apunta a una base local (`localhost`, `127.0.0.1`, `::1` o un socket) y se niega si `NODE_ENV` es `production` **[S]**.
 
 ### Decisiones técnicas
 
@@ -206,7 +207,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 | `GET /api/reservations/token/:token` | Enlace | Ver la reserva |
 | `POST /api/reservations/token/:token/cancel` | Enlace | Cancelarla |
 
-Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión o credenciales incorrectas, `404` no encontrado, `409` sin lugares, cambio de estado no permitido, correo ya registrado, horario que ya existe o intento de eliminar la propia cuenta.
+Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: `400` datos inválidos, `401` sin sesión o credenciales incorrectas, `404` no encontrado, `409` sin lugares, cambio de estado no permitido, correo ya registrado, horario que ya existe o intento de eliminar la propia cuenta, `429` límite alcanzado.
 
 ## 8. Seguridad, privacidad y accesibilidad
 
@@ -215,6 +216,8 @@ Los errores usan `{ "error": { "code", "message" } }`, con mensaje en español: 
 - La API pública nunca expone datos de otros clientes. Los registros no incluyen datos personales ni tokens, salvo el correo que se escribe en el log cuando falta configurar el SMTP (sección 6): en producción, el SMTP debe estar configurado.
 - Aviso breve junto al formulario: los datos se usan solo para gestionar la reserva.
 - Uso completo con teclado, etiquetas en los campos y contraste WCAG AA.
+- **Límites de intentos:** los de reservas están en la sección 3. Al iniciar sesión, 10 intentos fallidos cada 15 minutos por dirección IP **[S]**. No se bloquea por cuenta, para que nadie pueda dejar afuera al personal.
+- Los límites por IP viven en la memoria del proceso: valen para un solo servidor y se reinician con él. Una red IPv6 /64 cuenta como una dirección. En producción hace falta un único proxy inverso delante que agregue la IP del cliente al final de `X-Forwarded-For`; sin él, el encabezado se puede falsear.
 - Secretos en variables de entorno, nunca en el repositorio.
 
 ## 9. Menú propuesto
@@ -305,11 +308,11 @@ Menú de ejemplo, para que lo corrijas. Vive en un archivo del código y no se e
 6. El correo es opcional en las reservas por teléfono.
 7. Quien agrega una cuenta define la contraseña inicial, de 12 caracteres o más. Restablecer contraseñas se hace por línea de comandos; eliminar cuentas, también por la API.
 8. La gestión señala los correos no enviados; no hay reintento automático.
-9. La sesión es una cookie firmada, porque no hay tabla de sesiones, y dura 12 horas. Cerrar sesión borra la cookie del navegador, pero no invalida una copia hecha antes. `npm run seed` no corre en producción.
+9. La sesión es una cookie firmada, porque no hay tabla de sesiones, y dura 12 horas. Cerrar sesión borra la cookie del navegador, pero no invalida una copia hecha antes. `npm run seed` solo corre con una base local.
 10. Entendí "menú fijo" como un menú que no se edita desde la gestión, no como una fórmula de precio cerrado.
 
 **Pendiente antes de publicar con clientes reales**
 
 11. Cuánto tiempo se conservan los datos personales y el aviso de privacidad completo (RGPD).
-12. Límite de solicitudes: sin él, se pueden probar contraseñas o llenar los cupos con reservas falsas de forma automática.
+12. Proxy inverso que agregue la IP del cliente: los límites por IP dependen de él (sección 8). Con varios servidores, hay que llevarlos a un lugar compartido.
 13. Dominio, dirección remitente de los correos y servicios de AWS.

@@ -1,6 +1,11 @@
+import { randomInt } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://localhost:3000";
+
+// Cada proceso usa una IP ficticia (198.18.0.0/15, reservada para pruebas):
+// así, repetir los tests no agota los límites por dirección IP.
+const testIp = `198.18.${randomInt(256)}.${randomInt(256)}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -9,6 +14,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": testIp },
     locale: "es",
     timezoneId: "Europe/Paris",
     trace: "on-first-retry",
