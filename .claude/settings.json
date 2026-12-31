@@ -11,7 +11,8 @@
   },
   "enabledPlugins": {
     "mi-toolkit@mis-plugins": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "mis-plugins": {
