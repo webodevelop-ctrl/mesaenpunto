@@ -24,10 +24,18 @@ beforeEach(() => {
   query.mockReset();
 });
 
-function request(method: string, body?: unknown, token?: string) {
+function request(
+  method: string,
+  body?: unknown,
+  token?: string,
+  ip = "203.0.113.1",
+) {
   return new NextRequest("http://localhost/api/auth", {
     method,
-    headers: token ? { cookie: `${SESSION_COOKIE}=${token}` } : {},
+    headers: {
+      "x-forwarded-for": ip,
+      ...(token && { cookie: `${SESSION_COOKIE}=${token}` }),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -87,6 +95,37 @@ describe("POST /api/auth", () => {
     const response = await POST(request("POST", body));
     expect(response.status).toBe(400);
     expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("con 10 intentos fallidos desde la misma dirección IP", () => {
+  const login = (ip: string, value = password) =>
+    POST(
+      request(
+        "POST",
+        { email: "lina@example.com", password: value },
+        undefined,
+        ip,
+      ),
+    );
+
+  test("bloquea también la contraseña correcta, solo desde esa IP", async () => {
+    query.mockResolvedValue({ rows: [{ id: 1, passwordHash }] });
+    // Los inicios de sesión correctos no cuentan.
+    expect((await login("203.0.113.2")).status).toBe(204);
+    const failed = await Promise.all(
+      Array.from({ length: 10 }, () => login("203.0.113.2", "wrong")),
+    );
+    expect(failed.map(({ status }) => status)).toEqual(Array(10).fill(401));
+
+    query.mockClear();
+    const blocked = await login("203.0.113.2");
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect((await blocked.json()).error.code).toBe("too_many_requests");
+    expect(query).not.toHaveBeenCalled();
+
+    expect((await login("203.0.113.3")).status).toBe(204);
   });
 });
 

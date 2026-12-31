@@ -1,13 +1,16 @@
 // Restablece los datos de demo. Lo ejecuta una persona.
-// Atención: borra TODAS las reservas de la base que indica DATABASE_URL.
+// Atención: borra TODAS las reservas de la base que indica DATABASE_URL. Por eso
+// solo corre si esa base es local.
 import { todayInParis } from "../lib/dates.ts";
 import { getPool, withTransaction } from "../lib/db.ts";
-import { DEMO_USER, resetDemoData } from "../lib/demo-data.ts";
+import {
+  assertLocalDatabase,
+  DEMO_USER,
+  resetDemoData,
+} from "../lib/demo-data.ts";
 
 async function main() {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Los datos de demo no se cargan en producción.");
-  }
+  assertLocalDatabase(process.env);
   const pool = getPool();
   try {
     // Todo o nada: si algo falla, los datos anteriores se conservan.

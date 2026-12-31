@@ -25,6 +25,9 @@ const COLUMNS = `id, reference, date, to_char(time, 'HH24:MI') AS time,
 const REFERENCE_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const REFERENCE_ATTEMPTS = 5;
 
+/** Reservas en línea activas, desde hoy, por dirección de correo. */
+export const MAX_FUTURE_PER_EMAIL = 3;
+
 export function createReference(): string {
   return Array.from(
     { length: 6 },
@@ -92,19 +95,39 @@ const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
 /**
- * Devuelve `"no_seats"`, sin guardar nada, si el grupo no cabe. El token del
+ * Devuelve, sin guardar nada, `"no_seats"` si el grupo no cabe o
+ * `"too_many_for_email"` si reserva en línea y ese correo ya llegó al máximo.
+ * `today` es de París. El token del
  * enlace para cancelar solo existe si hay correo, y solo aquí: en la base queda
  * su hash.
  */
 export function createReservation(
   input: NewReservation,
+  today: string,
 ): Promise<
-  { reservation: Reservation; cancelToken: string | null } | "no_seats"
+  | { reservation: Reservation; cancelToken: string | null }
+  | "no_seats"
+  | "too_many_for_email"
 > {
   const cancelToken = input.email
     ? randomBytes(32).toString("base64url")
     : null;
   return withTransaction(async (client) => {
+    if (input.source === "online") {
+      // Las reservas simultáneas del mismo correo esperan aquí. Como abajo, la
+      // cuenta va en otra consulta, para que vea las que se guardaron.
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        [`mesaenpunto:email:${input.email}`],
+      );
+      const { rows } = await client.query<{ count: number }>(
+        `SELECT count(*)::integer AS count FROM reservations
+         WHERE email = $1 AND status = 'booked' AND date >= $2`,
+        [input.email, today],
+      );
+      if (rows[0].count >= MAX_FUTURE_PER_EMAIL) return "too_many_for_email";
+    }
+
     // El bloqueo hace esperar a las demás reservas de este horario. La suma va
     // en otra consulta, para que vea las que se guardaron durante la espera.
     const { rows: slots } = await client.query<{ seats: number }>(

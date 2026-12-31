@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import {
+  assertLocalDatabase,
   buildDemoReservations,
   DEMO_USER,
   nextOpenDays,
@@ -79,4 +80,35 @@ test("restablece la cuenta, los cupos y las reservas, en ese orden", async () =>
   expect(cleanup).toEqual(["DELETE FROM reservations"]);
   expect(inserts).toHaveLength(10);
   for (const [sql] of inserts) expect(sql).toContain("INTO reservations");
+});
+
+describe("assertLocalDatabase", () => {
+  test.each([
+    "postgresql://u:p@localhost:5432/mesaenpunto",
+    "postgresql://u:p@127.0.0.1/mesaenpunto",
+    "postgresql://u:p@[::1]:5432/mesaenpunto",
+  ])("acepta una base local: %s", (DATABASE_URL) => {
+    expect(() => assertLocalDatabase({ DATABASE_URL })).not.toThrow();
+  });
+
+  test.each([
+    "postgresql://u:secret@db.example.com:5432/mesaenpunto",
+    "postgresql://u:secret@localhost.example.com/mesaenpunto",
+    // `pg` se conecta al servidor de `host`, no a `localhost`.
+    "postgresql://u:secret@localhost/mesaenpunto?host=db.example.com",
+  ])("rechaza otra base, sin NODE_ENV y sin mostrar la clave: %s", (url) => {
+    const run = () => assertLocalDatabase({ DATABASE_URL: url });
+    expect(run).toThrow(/solo se cargan en una base local/);
+    expect(run).not.toThrow(/secret/);
+  });
+
+  test("rechaza producción, aunque la base sea local, y una URL ausente", () => {
+    expect(() =>
+      assertLocalDatabase({
+        DATABASE_URL: "postgresql://u:p@localhost/mesaenpunto",
+        NODE_ENV: "production",
+      }),
+    ).toThrow(/producción/);
+    expect(() => assertLocalDatabase({})).toThrow(/DATABASE_URL/);
+  });
 });

@@ -46,16 +46,21 @@ function request(
     body,
     session = true,
     search = "",
+    ip = "203.0.113.1",
   }: {
     body?: unknown;
     session?: boolean;
     search?: string;
+    ip?: string;
   } = {},
 ) {
   const token = createSessionToken(1, new Date(Date.now() + 60_000));
   return new NextRequest(`http://localhost/api/reservations${search}`, {
     method,
-    headers: session ? { cookie: `${SESSION_COOKIE}=${token}` } : {},
+    headers: {
+      "x-forwarded-for": ip,
+      ...(session && { cookie: `${SESSION_COOKIE}=${token}` }),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -67,6 +72,12 @@ const slotIsFree = () =>
   query
     .mockResolvedValueOnce({ rows: [{ seats: 10 }] })
     .mockResolvedValueOnce({ rows: [] });
+
+// En línea, antes van el bloqueo del correo y la cuenta de sus reservas.
+const emailHas = (count: number) =>
+  query
+    .mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({ rows: [{ count }] });
 
 async function expectError(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
@@ -134,6 +145,7 @@ describe("GET /api/reservations", () => {
 
 describe("POST /api/reservations", () => {
   test("un cliente reserva sin sesión, incluso una hora de hoy que ya pasó", async () => {
+    emailHas(0);
     slotIsFree();
     query.mockResolvedValueOnce({ rows: [reservation] });
     const response = await collection.POST(
@@ -185,6 +197,7 @@ describe("POST /api/reservations", () => {
   });
 
   test("usa otra referencia si la primera ya existe", async () => {
+    emailHas(0);
     slotIsFree();
     query
       .mockResolvedValueOnce({ rows: [] })
@@ -193,8 +206,92 @@ describe("POST /api/reservations", () => {
       request("POST", { body: newReservation, session: false }),
     );
     expect(response.status).toBe(201);
-    // El cupo, las reservas del horario y dos intentos de `INSERT`.
-    expect(query).toHaveBeenCalledTimes(4);
+    // El correo (2), el cupo, las reservas del horario y dos `INSERT`.
+    expect(query).toHaveBeenCalledTimes(6);
+  });
+
+  test("acepta la tercera reserva próxima de un correo y rechaza la cuarta", async () => {
+    const post = () =>
+      collection.POST(
+        request("POST", {
+          body: { ...newReservation, email: "Noa@Example.com" },
+          session: false,
+          ip: "203.0.113.2",
+        }),
+      );
+    emailHas(2);
+    slotIsFree();
+    query.mockResolvedValueOnce({ rows: [reservation] });
+    expect((await post()).status).toBe(201);
+
+    query.mockClear();
+    emailHas(3);
+    await expectError(await post(), 429, "too_many_reservations");
+    // Se bloquea el correo, se cuenta desde hoy y no se guarda nada.
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
+    expect(query.mock.calls[1][0]).toMatch(/status = 'booked' AND date >= \$2/);
+    expect(query.mock.calls[1][1]).toEqual(["noa@example.com", "2027-01-05"]);
+    expect(mailer.sendConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  describe("con 10 reservas en una hora desde la misma dirección IP", () => {
+    const post = (ip: string) =>
+      collection.POST(
+        request("POST", { body: newReservation, session: false, ip }),
+      );
+    const accepted = () => {
+      emailHas(0);
+      slotIsFree();
+      query.mockResolvedValueOnce({ rows: [reservation] });
+    };
+
+    test("rechaza la siguiente, no afecta a otra IP y se libera a la hora", async () => {
+      for (let count = 0; count < 10; count++) {
+        accepted();
+        expect((await post("203.0.113.3")).status).toBe(201);
+      }
+      query.mockClear();
+      const blocked = await post("203.0.113.3");
+      expect(blocked.headers.get("Retry-After")).toBe("3600");
+      await expectError(blocked, 429, "too_many_requests");
+      expect(query).not.toHaveBeenCalled();
+
+      accepted();
+      expect((await post("203.0.113.4")).status).toBe(201);
+      vi.advanceTimersByTime(60 * 60_000);
+      accepted();
+      expect((await post("203.0.113.3")).status).toBe(201);
+    });
+
+    test("no cuenta las rechazadas ni las que fallan", async () => {
+      for (let count = 0; count < 10; count++) {
+        emailHas(0);
+        query
+          .mockResolvedValueOnce({ rows: [{ seats: 3 }] })
+          .mockResolvedValueOnce({ rows: [] });
+        await expectError(await post("203.0.113.5"), 409, "no_seats");
+      }
+      query.mockRejectedValueOnce(new Error("sin base"));
+      await expect(post("203.0.113.5")).rejects.toThrow("sin base");
+      accepted();
+      expect((await post("203.0.113.5")).status).toBe(201);
+    });
+
+    test("no limita las reservas por teléfono del personal", async () => {
+      for (let count = 0; count < 11; count++) {
+        sessionFound();
+        slotIsFree();
+        query.mockResolvedValueOnce({ rows: [reservation] });
+        const response = await collection.POST(
+          request("POST", {
+            body: { ...newReservation, source: "phone" },
+            ip: "203.0.113.6",
+          }),
+        );
+        expect(response.status).toBe(201);
+      }
+    });
   });
 
   test.each([

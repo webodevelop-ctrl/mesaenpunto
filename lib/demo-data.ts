@@ -1,4 +1,4 @@
-import type { PoolClient } from "pg";
+import { Client, type PoolClient } from "pg";
 import { addDays, isoWeekday } from "./dates.ts";
 import { hashPassword } from "./password.ts";
 import type { NewReservation, Status } from "./reservation-input.ts";
@@ -127,6 +127,31 @@ export function buildDemoReservations(today: string): DemoReservation[] {
       phone: "01 99 00 10 10",
     },
   ];
+}
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
+
+/**
+ * Lanza un error si la base no está en esta computadora. Pregunta el servidor
+ * a `pg`, sin conectarse: la URL también puede cambiarlo con `?host=`.
+ */
+export function assertLocalDatabase(env: {
+  DATABASE_URL?: string;
+  NODE_ENV?: string;
+}): void {
+  if (env.NODE_ENV === "production") {
+    throw new Error("Los datos de demo no se cargan en producción.");
+  }
+  if (!env.DATABASE_URL) {
+    throw new Error("Falta la variable de entorno DATABASE_URL.");
+  }
+  const { host } = new Client({ connectionString: env.DATABASE_URL });
+  // Una ruta es un socket de esta computadora.
+  if (!LOCAL_HOSTS.includes(host) && !host.startsWith("/")) {
+    throw new Error(
+      `Los datos de demo solo se cargan en una base local, y DATABASE_URL apunta a "${host}". No se cambió nada.`,
+    );
+  }
 }
 
 /** Restablece todo. Borra TODAS las reservas, no solo las de demo. */
