@@ -25,6 +25,5 @@ Next.js (App Router, TypeScript, Tailwind, shadcn/ui), PostgreSQL con `pg` (un s
 
 ## Errores comunes
 
-- La carpeta no está vacía: escribe tú la estructura inicial, sin `create-next-app`. Incluye Prettier.
 - Una sola zona horaria, Europe/Paris. Una reserva tiene un día (`YYYY-MM-DD`) y un horario (`20:00`), nunca un instante: no hay conversión de horas. “Hoy” se calcula en esa zona. Lee las columnas `date` de PostgreSQL como texto, nunca como un objeto `Date`.
 - Los secretos están en `.env`, escrito a mano: nunca lo leas ni lo escribas. `.env.example`, sin secretos, queda en Git.
