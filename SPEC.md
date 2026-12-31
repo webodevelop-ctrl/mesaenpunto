@@ -329,3 +329,108 @@ Menú de ejemplo, para que lo corrijas. Vive en un archivo del código y no se e
 12. Proxy inverso que agregue la IP del cliente: los límites por IP dependen de él (sección 8). Con varios servidores, hay que llevarlos a un lugar compartido.
 13. Dominio y dirección remitente de los correos.
 14. Script para crear la primera cuenta real (sección 5.1): todavía no existe.
+
+## 12. Lista de espera
+
+Estado: definida, todavía sin construir
+
+### Objetivo
+
+Que un cliente cuyo grupo no cabe en un horario pueda pedir que se le avise por correo si se liberan lugares, en vez de tener que volver a mirar el sitio. El personal ve quién espera y puede llamar o ampliar el cupo.
+
+### Comportamiento
+
+**Anotarse, en `/book`**
+
+- La lista se ofrece en todo horario donde el grupo elegido no cabe: con «Lleno» y también cuando quedan menos lugares que personas.
+- Cada inscripción es para un día y un horario exactos. Un cliente puede anotarse en varios por separado.
+- Se piden nombre, correo y teléfono, los tres obligatorios. La cantidad de personas es la ya elegida.
+- Al anotarse, el cliente recibe un correo que confirma la inscripción, aclara que no es una reserva y trae el enlace para salir de la lista.
+- Si el mismo correo se anota otra vez en el mismo día y horario, queda una sola inscripción, con los datos más recientes.
+- Límites: 3 inscripciones vigentes por correo y 10 por hora por dirección IP, contadas aparte de las reservas.
+
+**Cuándo no se ofrece**
+
+- Horario cerrado (cupo 0): no hay lista de espera. El texto que muestra el sitio no cambia.
+- Grupo mayor que el cupo total del horario: se muestra el teléfono.
+- Horario de hoy que ya pasó, según la hora de París. Es una excepción a la regla 3 de la sección 3, solo para la lista: esos horarios se siguen pudiendo reservar.
+
+**El aviso**
+
+- Lo dispara todo cambio que libera lugares: cancelación del cliente, cancelación del personal, aumento del cupo y borrado de una reserva. «No llegó» no libera lugares y no avisa.
+- Se envía a la vez a todos los anotados en ese día y horario cuyo grupo cabe. La mesa es de quien reserve primero: el orden de inscripción no da prioridad y no se retienen lugares.
+- El correo lo dice y lleva a `/book` con el día, las personas y el horario ya elegidos. Abrir el enlace no reserva nada. También trae el enlace para salir de la lista.
+- Tras un aviso, el cliente sigue en la lista. Recibe otro cada vez que su grupo pasa de no caber a caber, pero no si se liberan más lugares cuando ya cabía.
+- No se envían avisos después de la hora del horario.
+- Si el envío falla, no se reintenta y la gestión muestra «Correo no enviado».
+
+**Salir de la lista**
+
+- Con el enlace de cada correo, que pide confirmar. Abrirlo no da de baja a nadie.
+- Automáticamente, al reservar ese día y horario con el mismo correo.
+- Si el personal cierra el horario (cupo 0), los anotados se conservan sin aviso. Si se reabre y su grupo cabe, reciben el aviso normal.
+- Los datos se borran al salir de la lista o cuando pasa el día. Como no hay tareas programadas, los de días pasados se borran con la siguiente actividad de la lista, no a medianoche en punto.
+
+**Gestión (`/dashboard`)**
+
+- El personal ve, solo para consulta, cuántas personas esperan en cada horario del día y sus datos de contacto.
+
+### Fuera de alcance
+
+- Ofrecer la mesa por turnos con un plazo para aceptar, o reservarla automáticamente.
+- Inscripciones a un servicio entero o a varios horarios a la vez.
+- Que el personal anote clientes en la lista, por ejemplo por teléfono.
+- Cambiar el texto «Lleno» de los horarios cerrados: es otra tarea.
+- Reintentos de correos.
+
+### Decisiones
+
+| Decisión | Motivo |
+|---|---|
+| Avisar a todos; gana quien reserva primero | No retiene lugares, no necesita plazos y nadie recibe una reserva que ya no quiere |
+| Un horario exacto por inscripción | El cupo ya se cuenta por horario |
+| Solo se anota el cliente, en línea | En las reservas por teléfono el correo es opcional, y sin correo no hay aviso |
+| El personal consulta la lista | Puede decidir si amplía el cupo o llama |
+| Ofrecerla siempre que el grupo no cabe | Para ese cliente, el horario está igual de inaccesible que uno lleno |
+| Sin lista en horarios cerrados | No se atiende en ese horario |
+| Avisar por cualquier cambio que libere lugares | Al cliente le da igual la causa |
+| Nombre, correo y teléfono obligatorios | Son los datos de la reserva, y el teléfono permite llamar |
+| Correo al anotarse | Confirma la inscripción y da una forma de salir |
+| Una inscripción por correo, día y horario | Permite corregir las personas y evita avisos dobles |
+| Los mismos valores de límite que las reservas | Frenan el abuso |
+| Sin lista si el grupo supera el cupo total | No cabría aunque se cancelara todo |
+| Sin inscripciones ni avisos para una hora pasada | El aviso ya no serviría |
+| Seguir en la lista tras un aviso | Da otra oportunidad a quien no llegó a reservar, sin correos repetidos |
+| Correo fallido: sin reintento y visible en la gestión | Es lo que ya ocurre con las reservas |
+| Salida automática al reservar | Quien ya tiene mesa no necesita avisos |
+| Borrar los datos al salir o al pasar el día | Ya no tienen uso |
+
+### Datos comprobados
+
+- «Lleno» aparece solo con 0 lugares libres; si quedan menos que el grupo, dice «Queda 1» o «Quedan N»: `app/book/booking-flow.tsx:297-299`. En ambos casos el horario está deshabilitado: `app/book/booking-flow.tsx:351`.
+- La disponibilidad pública devuelve solo `{ time, free }`: no distingue un horario cerrado de uno lleno ni informa el cupo total: `lib/reservations.ts:69-92`.
+- `/book` ya acepta `date`, `party` y `time` en la dirección: `app/book/page.tsx:20-40`.
+- Los lugares libres son el cupo menos las personas de las reservas no canceladas: `lib/booking-rule.ts:9-17`.
+- Liberan lugares la cancelación del cliente (`lib/reservations.ts:217-229`), la del personal (`lib/reservations.ts:179-194`), el borrado de una reserva (`lib/reservations.ts:232-238`) y el aumento del cupo (`lib/slots.ts:36-66`).
+- Límites actuales: 3 reservas próximas por correo (`lib/reservations.ts:29`) y 10 por hora por IP (`app/api/reservations/route.ts:16`).
+- Los correos se envían después de responder, con `after()`: `app/api/reservations/route.ts:73`. Si fallan, se guarda `failed` y no se reintenta: `lib/mailer.ts:131-156`.
+- No hay tareas programadas, colas ni procesos en segundo plano en el código, en `infra/` ni en `.github/workflows/`.
+- No hay borrado automático de datos personales. El aviso del formulario dice «Usamos tus datos solo para gestionar esta reserva.»: `app/book/booking-flow.tsx:273-275`.
+
+### Criterios de aceptación
+
+- [ ] Un grupo de 4 puede anotarse con 0 y con 2 lugares libres; con 4 libres, no se ofrece la lista.
+- [ ] No se ofrece ni se acepta una inscripción con cupo 0, con un grupo mayor que el cupo total o para una hora de hoy que ya pasó. El texto de los horarios cerrados sigue igual.
+- [ ] Anotarse no cambia los lugares libres y envía el correo con el enlace para salir.
+- [ ] Anotarse dos veces con el mismo correo, día y horario deja una sola inscripción, con los últimos datos.
+- [ ] Se rechazan la cuarta inscripción vigente de un correo y la undécima en una hora desde una IP. Las reservas no cuentan para estos límites.
+- [ ] Cada una de las cuatro formas de liberar lugares avisa a todos los anotados que caben y a ninguno que no cabe. «No llegó» no avisa.
+- [ ] Un anotado que ya cabía no recibe otro aviso si se liberan más lugares; si deja de caber y vuelve a caber, sí.
+- [ ] No sale ningún aviso después de la hora del horario.
+- [ ] El enlace del aviso abre `/book` con día, personas y horario elegidos, y no reserva nada.
+- [ ] Abrir el enlace para salir no da de baja; confirmar, sí, y borra los datos.
+- [ ] Reservar el mismo día y horario con el mismo correo quita la inscripción.
+- [ ] Cerrar un horario conserva a los anotados sin avisar; reabrirlo con lugares les avisa.
+- [ ] Las inscripciones de días pasados se borran con la siguiente actividad de la lista.
+- [ ] Si falla el SMTP, el cambio que liberó lugares se conserva y la gestión muestra «Correo no enviado».
+- [ ] La gestión muestra las personas en espera y sus datos por horario, solo con sesión iniciada.
