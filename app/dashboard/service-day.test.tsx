@@ -106,6 +106,16 @@ test("para mañana no se marca la llegada, pero sí se puede cancelar", async ()
   ).not.toHaveAttribute("aria-disabled", "true");
 });
 
+test("Exportar CSV descarga las reservas del día que se ve", async () => {
+  await renderDay("2026-12-31");
+  const link = screen.getByRole("link", { name: "Exportar CSV" });
+  expect(link).toHaveAttribute(
+    "href",
+    "/api/reservations/export?date=2026-12-31",
+  );
+  expect(link).toHaveAttribute("download");
+});
+
 test("Cancelar pide confirmación", async () => {
   await renderDay();
   fireEvent.click(screen.getByRole("button", { name: "Cancelar: Ana Demo" }));
