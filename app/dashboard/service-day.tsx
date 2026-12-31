@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reservationElementId, SlotCard } from "@/components/SlotCard";
@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi } from "@/lib/client-api";
 import { todayInParis } from "@/lib/dates";
 import {
@@ -189,8 +189,8 @@ export function ServiceDay({
           )}
         </div>
       )}
-      <div className="mt-2 flex min-h-11 items-center justify-between gap-4 lg:mt-4">
-        <p className="text-sm text-ink-soft tabular-nums">
+      <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:mt-4 lg:justify-end">
+        <p className="text-sm text-ink-soft tabular-nums lg:mr-auto">
           {stale
             ? "Intentando conectar…"
             : updatedAt === null
@@ -203,6 +203,19 @@ export function ServiceDay({
             className="flex h-11 items-center rounded-sm font-semibold whitespace-nowrap text-primary underline decoration-2 underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-current lg:hidden"
           >
             Ir a la cena
+          </a>
+        )}
+        {!closed && (
+          <a
+            href={`/api/reservations/export?date=${day}`}
+            download
+            className={cn(
+              buttonVariants({ variant: "outline", size: "touch" }),
+              "max-lg:mb-4",
+            )}
+          >
+            <Download aria-hidden />
+            Exportar CSV
           </a>
         )}
         <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:bg-white max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">

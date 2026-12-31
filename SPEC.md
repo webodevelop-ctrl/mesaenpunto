@@ -213,6 +213,7 @@ Una migración carga los 40 horarios semanales (5 días × 8 horas) con cupo 10.
 | `GET /api/availability?date=` | Público | Lugares libres por horario: lista de `{ time, free }`, solo para los días que se pueden reservar |
 | `POST /api/reservations` | Público | Crear una reserva; `source: "phone"` requiere sesión |
 | `GET /api/reservations?date=` | Personal | Servicio del día |
+| `GET /api/reservations/export?date=` | Personal | Descargar en CSV las reservas no canceladas del día (hora, personas, nombre, correo y teléfono), con **Exportar CSV** en `/dashboard` |
 | `GET /api/reservations/:id` | Personal | Ver una reserva |
 | `PATCH /api/reservations/:id` | Personal | Cambiar el estado, incluida la cancelación |
 | `DELETE /api/reservations/:id` | Personal | Borrar una reserva y sus datos personales; para anularla se usa el estado `cancelled` |
