@@ -20,6 +20,7 @@ blob-report/
 
 # Configuración personal de Claude Code
 .claude/settings.local.json
+CLAUDE.local.md
 
 # Sistema y registros
 .DS_Store

@@ -12,5 +12,13 @@
   "enabledPlugins": {
     "mi-toolkit@mis-plugins": true,
     "typescript-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "mis-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "webodevelop-ctrl/mi-toolkit"
+      }
+    }
   }
 }
